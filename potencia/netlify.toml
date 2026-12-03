@@ -1,0 +1,20 @@
+# PotencIA — sitio estático, sin build ni funciones propias
+# (usa las funciones de NutrIA en nutrym.netlify.app).
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/icons/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Content-Type = "application/manifest+json"

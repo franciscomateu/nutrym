@@ -1,7 +1,7 @@
 {
-  "name": "Nutrym",
-  "short_name": "Nutrym",
-  "description": "Control de déficit calórico, comidas por foto y entrenamiento",
+  "name": "NutrIA",
+  "short_name": "NutrIA",
+  "description": "Calorías, déficit y comidas por foto — conectada con PotencIA",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

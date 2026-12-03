@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bitacora-shell-v43';
+const CACHE_NAME = 'bitacora-shell-v44';
 const SHELL_FILES = [
   '/',
   '/index.html',
