@@ -1,0 +1,2557 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PotencIA</title>
+<meta name="theme-color" content="#F1F0EC">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="PotencIA">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<link rel="icon" href="/icons/favicon-32.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --bg: #F1F0EC;
+    --card: #FFFFFF;
+    --card-border: #E4E1D8;
+    --ink: #14181C;
+    --ink-soft: #6B7178;
+    --line: #E4E1D8;
+    --accent: #1F6F4A;
+    --accent-soft: #E1EEE6;
+    --gold: #B8892B;
+    --gold-soft: #F3E9D4;
+    --danger: #9B2C3B;
+    --danger-soft: #F1DEE1;
+    --slate: #33475B;
+    --slate-soft: #E4E9EE;
+    --radius: 20px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: 'Manrope', sans-serif; color: var(--ink); background: var(--bg);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  #deportes-backdrop { position: fixed; inset: 0; z-index: 0; display: none; background-size: cover; background-position: center; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 16px 16px 32px; position: relative; z-index: 1; }
+
+  .header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
+    padding: 16px 18px; margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(20,24,28,0.04);
+  }
+  .title { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 20px; letter-spacing: -0.01em; }
+  .saving { font-size: 11px; color: var(--ink-soft); min-height: 14px; }
+  .offline-badge { font-size: 11px; color: var(--danger); font-weight: 700; display: none; }
+  .offline-badge.show { display: inline; }
+  .datewrap { display: flex; align-items: center; gap: 8px; }
+  .datebtn { background: var(--bg); border: 1px solid var(--card-border); border-radius: var(--radius-sm); width: 32px; height: 32px; cursor: pointer; font-size: 15px; color: var(--ink); }
+  .datebtn:hover { background: var(--accent-soft); }
+  .dateinput { border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 6px 10px; font-family: 'Manrope', sans-serif; font-size: 13px; font-weight: 600; background: var(--bg); color: var(--ink); }
+
+  .hero { background: var(--ink); color: var(--bg); border-radius: var(--radius); padding: 24px 22px; margin-bottom: 14px; box-shadow: 0 4px 16px rgba(20,24,28,0.18); }
+  #sports-hero { box-shadow: 0 4px 16px rgba(20,24,28,0.28); }
+  .hero-label { font-size: 12px; color: #9BA3AA; margin-bottom: 12px; text-transform: capitalize; font-weight: 600; }
+  .daytype-row { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
+  .daytype-row label { font-size: 11px; color: #9BA3AA; }
+  .daytype-row select { border: 1px solid #2E3438; border-radius: var(--radius-sm); padding: 5px 10px; font-size: 11px; background: #1D2226; color: var(--bg); font-family: 'Manrope', sans-serif; font-weight: 700; }
+  .hero-number { font-family: 'Manrope', sans-serif; font-size: 52px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .hero-number.pos { color: #4FBE8B; }
+  .hero-number.neg { color: #E38A94; }
+  .hero-sub { font-size: 13px; color: #9BA3AA; margin-top: 10px; font-weight: 500; }
+  .hero-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 14px; margin-top: 22px; border-top: 1px solid #262B2F; padding-top: 18px; }
+  .hero-breakdown-item:not(:last-child) { border-right: 1px solid #262B2F; padding-right: 12px; }
+  .stat-label { font-size: 11px; color: #8B939A; font-weight: 500; }
+  .stat-value { font-size: 19px; font-weight: 800; margin-top: 4px; font-family: 'Manrope', sans-serif; color: var(--bg); font-variant-numeric: tabular-nums; }
+  .hero-goals { margin-top: 14px; font-size: 12px; color: #9BA3AA; font-weight: 500; display: flex; flex-wrap: wrap; gap: 8px; }
+  .hero-goals strong { color: var(--bg); font-weight: 800; }
+  .hero-goals-sep { color: #4A5158; }
+  .hero-vitals { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .vital-pill { background: rgba(255,255,255,0.06); border-radius: 999px; padding: 6px 12px; display: flex; align-items: baseline; gap: 6px; }
+  .vital-label { font-size: 11px; color: #8B939A; font-weight: 600; }
+  .vital-value { font-size: 12px; color: var(--bg); font-weight: 800; font-family: 'Manrope', sans-serif; }
+
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px;
+    background: var(--card); border-top: 1px solid var(--card-border);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    box-shadow: 0 -2px 10px rgba(20,24,28,0.06);
+  }
+  .tab { background: none; border: none; cursor: pointer; padding: 6px 1px; font-family: 'Manrope', sans-serif; color: var(--ink-soft); border-radius: var(--radius-sm); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .tab svg { width: 18px; height: 18px; }
+  .tab-label { font-size: 8.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .tab.active { color: var(--accent); background: var(--accent-soft); }
+  .tab.active { color: #fff; background: var(--accent); }
+  .subtabs {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--card-border); border-radius: var(--radius);
+    padding: 6px; margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(20,24,28,0.04);
+  }
+  .subtab { background: none; border: none; border-radius: var(--radius-sm); padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ink-soft); font-family: 'Manrope', sans-serif; }
+  .subtab.active { color: #fff; background: var(--slate); }
+  #add-sport-btn { padding: 8px 14px; color: var(--accent); font-size: 15px; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 20px;
+    padding: 20px; margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(20,24,28,0.05), 0 1px 2px rgba(20,24,28,0.04);
+  }
+  .panel h3 { font-family: 'Manrope', sans-serif; font-size: 15px; font-weight: 800; margin: 0 0 14px; letter-spacing: -0.01em; }
+  .accordion-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .accordion-body { margin-top: 14px; }
+  .accordion-body h3:first-child { margin-top: 0; }
+
+  /* Tinte sutil por categoría — misma estructura de panel, distinta identidad visual según la sección */
+  #tab-alimentacion .panel { border-left: 3px solid var(--accent); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 90px); }
+  #tab-actividad .panel { border-left: 3px solid var(--slate); background: linear-gradient(180deg, var(--slate-soft) 0%, var(--card) 90px); }
+  #tab-historial .panel { border-left: 3px solid var(--gold); background: linear-gradient(180deg, var(--gold-soft) 0%, var(--card) 90px); }
+  #tab-nutria .panel { border-left: 3px solid var(--gold); }
+  #tab-deportes .panel { border-left: 3px solid var(--accent); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--card) 90px); }
+  #tab-config .panel { border-left: 3px solid var(--card-border); }
+
+  .entry { display: flex; justify-content: space-between; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; gap: 8px; }
+  .entry:last-child { border-bottom: none; }
+  .entry-expandable:last-child .entry { border-bottom: none; }
+  .chevron { display: inline-block; color: var(--ink-soft); font-size: 15px; font-weight: 800; transform: rotate(90deg); transition: transform 0.15s; }
+  .chevron.open { transform: rotate(180deg); }
+  .entry-detail { padding: 0 0 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .macro-chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; font-family: 'Manrope', sans-serif; }
+  .macro-protein { background: var(--accent-soft); color: #175A3B; }
+  .macro-carbs { background: var(--gold-soft); color: #7A5A1C; }
+  .macro-fat { background: var(--danger-soft); color: #6E2030; }
+  .food-thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .club-results { margin-top: 6px; max-height: 220px; overflow-y: auto; }
+  .club-result-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13px; }
+  .club-result-row:hover { background: var(--bg); }
+  .club-result-badge { width: 26px; height: 26px; object-fit: contain; flex-shrink: 0; }
+  .club-result-badge-fallback { width: 26px; height: 26px; border-radius: 50%; background: var(--card-border); flex-shrink: 0; }
+  .match-card { background: var(--card); border: 1px solid var(--card-border); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 2px rgba(20,24,28,0.04); }
+  .match-card .entry { border-bottom: none; padding: 0; }
+  .match-card .entry-detail { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+  .entry-name { font-weight: 700; }
+  .entry-meta { color: var(--ink-soft); font-size: 12px; margin-top: 2px; }
+  .entry-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .entry-cal { font-weight: 800; font-variant-numeric: tabular-nums; font-family: 'Manrope', sans-serif; font-size: 15px; color: var(--accent); }
+  .del { background: none; border: none; color: var(--ink-soft); cursor: pointer; font-size: 16px; padding: 2px 4px; }
+  .del:hover { color: var(--danger); }
+  .empty { color: var(--ink-soft); font-size: 13px; padding: 10px 0; }
+
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+  .field input, .field select {
+    border: 1px solid var(--card-border); border-radius: var(--radius-sm);
+    padding: 9px 11px; font-size: 14px; background: var(--bg); color: var(--ink); font-family: 'Manrope', sans-serif;
+  }
+  .field input::placeholder { color: #A5ABAF; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); background: #fff; }
+  .field.grow { flex: 1; min-width: 140px; }
+  .field.small { width: 84px; }
+
+  .btn { background: var(--accent); color: #fff; border: none; border-radius: var(--radius-sm); padding: 10px 18px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: 'Manrope', sans-serif; }
+  .btn:hover { background: #175A3B; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.secondary { background: var(--bg); color: var(--ink); border: 1px solid var(--card-border); }
+  .btn.secondary:hover { background: var(--accent-soft); }
+  .btn.slate { background: var(--slate); }
+  .btn.slate:hover { background: #24333F; }
+  .linkbtn { background: none; border: none; color: var(--accent); font-size: 12px; cursor: pointer; padding: 0; font-weight: 700; text-decoration: none; }
+  .linkbtn:hover { text-decoration: underline; }
+
+  .photo-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .suggestion { background: var(--accent-soft); border-radius: var(--radius-sm); padding: 14px 16px; margin-top: 12px; display: none; }
+  .suggestion.show { display: block; }
+  .suggestion-title { font-weight: 800; margin-bottom: 4px; font-family: 'Manrope', sans-serif; }
+  .suggestion-macros { font-size: 12px; color: var(--ink-soft); margin-bottom: 8px; }
+  .size-chip { background: var(--bg); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: 'Manrope', sans-serif; color: var(--ink); text-align: left; }
+  .size-chip .size-chip-sub { display: block; font-size: 11px; font-weight: 600; color: var(--ink-soft); margin-top: 2px; }
+  .size-chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .size-chip.selected .size-chip-sub { color: #D8EFE2; }
+  .error-box { background: var(--danger-soft); color: #6E2030; border-radius: var(--radius-sm); padding: 11px 14px; font-size: 13px; margin-top: 12px; display: none; font-weight: 500; }
+  .error-box.show { display: block; }
+  .hint { font-size: 12px; color: var(--ink-soft); margin-top: 10px; line-height: 1.55; }
+  .chart-title { font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; font-weight: 600; }
+  .avg-badge { display: inline-block; background: var(--gold-soft); color: #7A5A1C; font-size: 12px; font-weight: 800; padding: 6px 14px; border-radius: 999px; margin-bottom: 16px; font-family: 'Manrope', sans-serif; }
+
+  .setrow { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .setrow span { font-size: 11px; color: var(--ink-soft); width: 52px; font-weight: 600; }
+  .setrow input { width: 68px; border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 6px 8px; font-family: 'Manrope', sans-serif; }
+
+  .routine-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .routine-split { font-family: 'Manrope', sans-serif; font-size: 18px; font-weight: 800; }
+  .coach-note { background: var(--slate-soft); color: var(--slate); padding: 13px 16px; border-radius: var(--radius-sm); font-size: 13px; margin: 10px 0 18px; line-height: 1.55; font-weight: 500; }
+  .routine-day { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 10px; }
+  .routine-day-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .routine-day-name { font-weight: 800; font-size: 14px; font-family: 'Manrope', sans-serif; }
+  .routine-day-focus { font-size: 12px; color: var(--ink-soft); font-weight: 500; }
+  .routine-ex { display: flex; justify-content: space-between; padding: 7px 0; font-size: 13px; border-top: 1px solid var(--line); }
+  .routine-ex:first-child { border-top: none; }
+  .routine-ex-name { font-weight: 700; }
+  .routine-ex-meta { color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .routine-ex-last { color: var(--accent); font-size: 11px; margin-top: 2px; font-weight: 600; }
+  .routine-ex-suggestion { color: var(--gold); font-size: 11px; margin-top: 2px; font-weight: 700; }
+  .video-link { color: var(--slate); font-size: 11px; font-weight: 700; display: inline-block; margin-top: 4px; }
+  canvas { max-width: 100%; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(20,24,28,0.55); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; }
+  .modal-card { background: var(--card); border-radius: var(--radius); padding: 22px; max-width: 420px; width: 100%; box-shadow: 0 8px 30px rgba(0,0,0,0.25); max-height: 80vh; overflow-y: auto; }
+  .modal-title { font-family: 'Manrope', sans-serif; font-weight: 800; font-size: 17px; margin-bottom: 12px; }
+  .modal-body { font-size: 14px; line-height: 1.6; color: var(--ink); }
+  .modal-body .modal-stat { color: var(--ink-soft); font-size: 12px; margin-top: 10px; }
+  .summary-item { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .summary-item:last-child { border-bottom: none; }
+  .summary-date { font-weight: 700; font-size: 13px; }
+  .summary-text { font-size: 13px; color: var(--ink-soft); margin-top: 3px; line-height: 1.5; }
+  #calorie-hero .hero-number { font-size: 34px; line-height: 1.15; letter-spacing: -0.5px; }
+</style>
+</head>
+<body>
+<div id="login-gate" style="position:fixed; inset:0; z-index:200; background:var(--bg); display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center;">
+  <img src="/icons/icon-192.png" style="width:72px; height:72px; border-radius:18px;">
+  <div style="font-family:'Manrope',sans-serif; font-size:22px; font-weight:800; color:var(--ink);">PotencIA</div>
+  <div style="font-size:14px; color:var(--ink-soft); max-width:280px;">Iniciá sesión con la misma cuenta de Google que usás en NutrIA.</div>
+  <button type="button" class="btn" id="login-google-btn" style="display:flex; align-items:center; justify-content:center; gap:10px;">
+    <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l5.7-5.7C34.6 6.1 29.6 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.5 0 10.4-1.9 14.3-5.1l-6.6-5.6C29.6 35 26.9 36 24 36c-5.3 0-9.7-3.4-11.3-8.1l-6.6 5.1C9.6 39.6 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.6l6.6 5.6C41.9 35.9 44 30.3 44 24c0-1.3-.1-2.7-.4-3.5z"/></svg>
+    Continuar con Google
+  </button>
+  <div class="error-box" id="login-error"></div>
+</div>
+<div id="deportes-backdrop"></div>
+<div class="wrap" id="app-wrap" style="display:none;">
+
+
+  <div class="header">
+    <div style="display:flex; align-items:center; gap:12px;">
+            <div id="profile-photo-circle" style="width:40px; height:40px; border-radius:50%; background:var(--accent-soft); flex-shrink:0; overflow:hidden; display:flex; align-items:center; justify-content:center; border:1px solid var(--card-border);">
+        <span id="profile-photo-placeholder" style="font-size:11px; color:var(--accent); font-weight:700;">+</span>
+        <img id="profile-photo-img" style="display:none; width:100%; height:100%; object-fit:cover;">
+      </div>
+      <div>
+        <div class="title">PotencIA</div>
+        <div class="hint" id="user-name-label" style="margin-top:0;"></div>
+        <div class="saving" id="saving-indicator">&nbsp;</div>
+        <div class="offline-badge" id="offline-badge">Sin conexión — guardando local</div>
+      </div>
+    </div>
+    <div class="datewrap">
+      <button class="datebtn" id="prev-day">‹</button>
+      <input type="date" class="dateinput" id="date-input">
+      <button class="datebtn" id="next-day">›</button>
+    </div>
+  </div>
+
+  <div class="hero" id="calorie-hero">
+    <div class="hero-label" id="hero-date"></div>
+    <div class="hero-number" id="hero-number"></div>
+    <div class="hero-sub" id="hero-sub"></div>
+    <div class="hero-sub" id="streak-badge" style="color:#F0C060; font-weight:700; margin-top:4px;"></div>
+    <div class="hero-breakdown">
+      <div class="hero-breakdown-item"><div class="stat-label">Series</div><div class="stat-value" id="stat-sets"></div></div>
+      <div class="hero-breakdown-item"><div class="stat-label">Volumen</div><div class="stat-value" id="stat-volume"></div></div>
+      <div class="hero-breakdown-item"><div class="stat-label">Deporte</div><div class="stat-value" id="stat-deporte"></div></div>
+    </div>
+    <div class="hero-goals">
+      <span>Esta semana <strong id="stat-week-sessions"></strong></span>
+      <span class="hero-goals-sep">·</span>
+      <span>Carga deportiva <strong id="stat-week-load"></strong></span>
+    </div>
+  </div>
+
+  <div class="hero" id="sports-hero" style="display:none;">
+    <div id="sports-hero-content"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="actividad">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8v8M4 10v4M9 12h6M18 8v8M20 10v4"/></svg>
+      <span class="tab-label">Gimnasio</span>
+    </button>
+    <button class="tab" data-tab="deportes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.4 15 9.5l-1.1 3.6H10.1L9 9.5zM12 7.4V4M15 9.5l3-.9M13.4 12.6l1.8 2.8M10.6 12.6l-1.8 2.8M9 9.5l-3-.9"/></svg>
+      <span class="tab-label">Deportes</span>
+    </button>
+    <button class="tab" data-tab="config">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      <span class="tab-label">Configuración</span>
+    </button>
+  </div>
+
+    <!-- ACTIVIDAD (ahora solo Gimnasio) -->
+  <section id="tab-actividad" class="tabsection">
+    <div id="actividad-gimnasio" class="actividadtabsection">
+      <div class="subtabs">
+        <button class="subtab active" data-gymtab="registrar">Registrar</button>
+        <button class="subtab" data-gymtab="rutina">Rutina semanal</button>
+        <button class="subtab" data-gymtab="progreso">Progreso</button>
+      </div>
+
+      <div id="gym-registrar" class="gymtabsection">
+        <div class="panel">
+          <h3 id="gym-log-title">Entrenamiento</h3>
+          <div id="gym-log-list"></div>
+          <div id="gym-day-total"></div>
+          <form id="gym-form" style="margin-top:14px;">
+            <div class="form-row" style="margin-top:0;">
+              <div class="field grow">
+                <label>Ejercicio</label>
+                <input type="text" id="gym-exercise-name" list="exercise-list" placeholder="Ej: sentadilla">
+                <datalist id="exercise-list"></datalist>
+              </div>
+              <div class="field">
+                <label>Grupo (si es nuevo)</label>
+                <select id="gym-group">
+                  <option>Piernas</option><option>Pecho</option><option>Espalda</option>
+                  <option>Hombros</option><option>Brazos</option><option>Core</option><option>Otro</option>
+                </select>
+              </div>
+            </div>
+            <div id="sets-container" style="margin-top:10px;"></div>
+            <button type="button" class="linkbtn" id="add-set">+ agregar serie</button>
+            <div class="field grow" style="margin-top:10px;">
+              <label>Nota (opcional)</label>
+              <input type="text" id="gym-note" placeholder="Ej: sentí molestia en el hombro derecho">
+            </div>
+            <button type="submit" class="btn" style="margin-top:12px;">Guardar ejercicio</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="gym-rutina" class="gymtabsection" style="display:none;">
+        <div class="panel">
+          <div class="routine-header">
+            <h3 style="margin:0;">Armar rutina de la semana</h3>
+          </div>
+          <div class="form-row" style="margin-top:0;">
+            <div class="field small"><label>Días por semana</label><input type="number" id="routine-days-count" min="1" max="7" value="4"></div>
+            <div class="field small"><label>Minutos por sesión</label><input type="number" id="routine-minutes" min="15" max="180" value="60"></div>
+          </div>
+          <div id="routine-day-pickers" style="margin-top:14px;"></div>
+          <button class="btn slate" id="generate-routine-btn" style="margin-top:14px;">Generar rutina con esta configuración</button>
+          <div class="error-box" id="routine-error"></div>
+          <div id="routine-content"></div>
+        </div>
+      </div>
+
+      <div id="gym-progreso" class="gymtabsection" style="display:none;">
+        <div class="panel">
+          <h3>Progreso por ejercicio</h3>
+          <div class="field grow" style="margin-bottom:14px;">
+            <label>Ejercicio</label>
+            <select id="progress-exercise"><option value="">Elegí un ejercicio</option></select>
+          </div>
+          <div id="progress-empty" class="empty">Elegí un ejercicio para ver su evolución de cargas.</div>
+          <div id="progress-content" style="display:none;">
+            <div class="chart-title">Peso máximo y 1RM estimado por sesión</div>
+            <canvas id="chart-progress-weight" height="140"></canvas>
+            <div class="chart-title" style="margin-top:22px;">Volumen total por sesión (reps × peso)</div>
+            <canvas id="chart-progress-volume" height="140"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- DEPORTES -->
+  <section id="tab-deportes" class="tabsection" style="display:none;">
+    <div class="subtabs" id="sports-subtabs"></div>
+    <div id="sports-content"></div>
+    <div id="sports-actividad-content" style="display:none;">
+      <div id="actividad-deporte" class="actividadtabsection">
+
+        <div class="subtabs">
+          <button class="subtab active" data-deportetab="registrar">Registrar</button>
+          <button class="subtab" data-deportetab="carga">Carga semanal</button>
+          <button class="subtab" data-deportetab="historial">Historial</button>
+        </div>
+
+        <div id="deporte-registrar" class="deportetabsection">
+          <div class="panel">
+            <h3 id="deporte-log-title">Deporte del día</h3>
+            <div id="deporte-log-list"></div>
+            <div id="deporte-day-total"></div>
+            <form id="deporte-form" style="margin-top:14px;">
+              <div class="form-row" style="margin-top:0;">
+                <div class="field grow">
+                  <label>Deporte</label>
+                  <input type="text" id="deporte-name" list="deporte-list" placeholder="Ej: pádel, fútbol, running">
+                  <datalist id="deporte-list"></datalist>
+                </div>
+                <div class="field small">
+                  <label>Duración (min)</label>
+                  <input type="number" min="0" id="deporte-duration" placeholder="60">
+                </div>
+                <div class="field">
+                  <label>Intensidad (RPE)</label>
+                  <select id="deporte-rpe">
+                    <option value="1">1 — muy liviano</option>
+                    <option value="2">2</option>
+                    <option value="3">3 — liviano</option>
+                    <option value="4">4</option>
+                    <option value="5">5 — moderado</option>
+                    <option value="6">6</option>
+                    <option value="7" selected>7 — intenso</option>
+                    <option value="8">8</option>
+                    <option value="9">9 — muy intenso</option>
+                    <option value="10">10 — esfuerzo máximo</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field grow" style="margin-top:10px;">
+                <label>Nota (opcional)</label>
+                <input type="text" id="deporte-note" placeholder="Ej: ganamos 6-3, sentí bien las piernas">
+              </div>
+              <div id="deporte-stats-container" style="margin-top:10px;"></div>
+              <button type="button" class="linkbtn" id="add-deporte-stat">+ agregar estadística (ej: tries, conversiones)</button>
+              <button type="submit" class="btn" style="margin-top:12px; display:block;">Guardar sesión</button>
+            </form>
+          </div>
+        </div>
+
+        <div id="deporte-carga" class="deportetabsection" style="display:none;">
+          <div class="panel">
+            <h3>Carga semanal (duración × intensidad)</h3>
+            <div id="carga-empty" class="empty">Registrá sesiones de deporte para ver tu carga semanal acá.</div>
+            <div id="carga-content" style="display:none;">
+              <canvas id="chart-carga" height="160"></canvas>
+              <div class="chart-title" style="margin-top:18px;">Esta semana por deporte</div>
+              <div id="carga-breakdown"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="deporte-historial" class="deportetabsection" style="display:none;">
+          <div class="panel">
+            <h3>Historial por deporte</h3>
+            <div class="field grow" style="margin-bottom:14px;">
+              <label>Deporte</label>
+              <select id="deporte-history-select"><option value="">Elegí un deporte</option></select>
+            </div>
+            <div id="deporte-history-empty" class="empty">Elegí un deporte para ver tu historial de sesiones.</div>
+            <div id="deporte-history-content" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+    <!-- CONFIG -->
+  <section id="tab-config" class="tabsection" style="display:none;">
+    <div class="panel accordion">
+      <div class="accordion-header" data-accordion="perfil"><h3>Perfil</h3><span class="chevron">›</span></div>
+      <div class="accordion-body" id="accordion-perfil" style="display:none;">
+        <div class="hint" id="cfg-profile-name" style="margin-top:0;"></div>
+        <div class="hint" id="cfg-profile-email"></div>
+        <button class="btn secondary" id="export-backup-btn" type="button" style="margin-top:14px;">Descargar copia de seguridad</button>
+        <div class="hint">Baja un archivo con todos tus datos tal como están en este dispositivo.</div>
+      </div>
+    </div>
+
+    <div class="panel accordion">
+      <div class="accordion-header" data-accordion="cuenta"><h3>Cuenta</h3><span class="chevron">›</span></div>
+      <div class="accordion-body" id="accordion-cuenta" style="display:none;">
+        <button type="button" class="btn secondary" id="logout-btn">Cerrar sesión</button>
+        <button type="button" class="btn secondary" id="show-install-guide-btn" style="margin-top:8px;">Cómo instalar la app en tu celular</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>NutrIA</h3>
+      <div class="hint" style="margin-top:0;">Lo que registrás acá (gimnasio y deporte) le llega solo a NutrIA para sumar las calorías quemadas a tu balance del día. Tu peso y foto de perfil se cargan desde NutrIA.</div>
+      <a class="btn secondary" href="https://nutrym.netlify.app/" style="display:inline-block; margin-top:12px; text-decoration:none;">Abrir NutrIA</a>
+    </div>
+  </section>
+
+  <div class="error-box" id="global-error"></div>
+</div>
+
+<div id="install-guide-overlay" class="modal-overlay" style="display:none;">
+  <div class="modal-card">
+    <div class="modal-title">Instalá PotencIA como app</div>
+    <div id="install-guide-content" class="hint" style="margin-top:0;"></div>
+    <div style="margin-top:14px;"><button class="btn" id="install-guide-close">Listo</button></div>
+  </div>
+</div>
+
+<div id="add-sport-overlay" class="modal-overlay" style="display:none;">
+  <div class="modal-card">
+    <div class="modal-title">Agregar deporte</div>
+    <div id="add-sport-list" style="margin-top:10px; display:flex; flex-direction:column; gap:8px;"></div>
+    <div class="empty" id="add-sport-empty" style="display:none;">Ya agregaste todos los deportes disponibles.</div>
+    <div style="margin-top:14px;"><button class="btn" id="add-sport-close">Cerrar</button></div>
+  </div>
+</div>
+
+<script>
+/* ====================== CONFIG ====================== */
+const SUPABASE_URL = 'https://yaxagdhyjthobgvnmfzu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlheGFnZGh5anRob2Jndm5tZnp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk0MjkxMzAsImV4cCI6MjEwNTAwNTEzMH0.nGunpnUK46-iSSW-5x5CeTGz5_VpZbH-Npa_ZVEosro';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const APP_TOKEN = '2ENJpWQa7ySYjuD8vAtErT34bIfv32J7'; // debe coincidir con la variable de entorno APP_TOKEN en Netlify
+// PotencIA usa las funciones serverless de NutrIA (IA y búsqueda de clubes): misma cuenta, mismos límites.
+const NUTRIA_URL = 'https://nutrym.netlify.app';
+// Qué datos escribe esta app y cuáles solo lee. NutrIA escribe nutrition/photos/integrations;
+// PotencIA escribe gym/sports/sportMedia. Nunca dos apps escriben el mismo bloque.
+const OWNED_DOMAINS = ['gym', 'sports', 'sportMedia'];
+
+const DEFAULT_EXERCISES = [
+  { id: 'sentadilla', name: 'Sentadilla', group: 'Piernas' },
+  { id: 'peso-muerto', name: 'Peso muerto', group: 'Piernas' },
+  { id: 'zancadas', name: 'Zancadas', group: 'Piernas' },
+  { id: 'hip-thrust', name: 'Hip thrust', group: 'Piernas' },
+  { id: 'gemelos', name: 'Elevación de talones', group: 'Piernas' },
+  { id: 'press-banca', name: 'Press de banca', group: 'Pecho' },
+  { id: 'press-inclinado', name: 'Press inclinado con mancuernas', group: 'Pecho' },
+  { id: 'aperturas', name: 'Aperturas con mancuernas', group: 'Pecho' },
+  { id: 'remo-barra', name: 'Remo con barra', group: 'Espalda' },
+  { id: 'dominadas', name: 'Dominadas', group: 'Espalda' },
+  { id: 'jalon-pecho', name: 'Jalón al pecho', group: 'Espalda' },
+  { id: 'remo-mancuerna', name: 'Remo con mancuerna', group: 'Espalda' },
+  { id: 'press-militar', name: 'Press militar', group: 'Hombros' },
+  { id: 'elevaciones-laterales', name: 'Elevaciones laterales', group: 'Hombros' },
+  { id: 'pajaros', name: 'Pájaros (deltoide posterior)', group: 'Hombros' },
+  { id: 'curl-biceps', name: 'Curl de bíceps', group: 'Brazos' },
+  { id: 'press-frances', name: 'Press francés', group: 'Brazos' },
+  { id: 'fondos', name: 'Fondos en paralelas', group: 'Brazos' },
+  { id: 'plancha', name: 'Plancha', group: 'Core' },
+  { id: 'abdominales', name: 'Abdominales en polea', group: 'Core' }
+];
+const ROUTINE_COMBOS = [
+  { id: 'pecho-triceps', label: 'Pecho + Tríceps', groups: ['Pecho', 'Pecho', 'Brazos'] },
+  { id: 'espalda-biceps', label: 'Espalda + Bíceps', groups: ['Espalda', 'Espalda', 'Brazos'] },
+  { id: 'piernas', label: 'Piernas', groups: ['Piernas', 'Piernas', 'Piernas', 'Core'] },
+  { id: 'hombros-core', label: 'Hombros + Core', groups: ['Hombros', 'Hombros', 'Core'] },
+  { id: 'brazos', label: 'Brazos', groups: ['Brazos', 'Brazos', 'Brazos'] },
+  { id: 'full-body', label: 'Full body', groups: ['Piernas', 'Pecho', 'Espalda', 'Hombros'] }
+];
+const ROUTINE_DEFAULT_SEQUENCE = ['pecho-triceps', 'espalda-biceps', 'piernas', 'hombros-core', 'brazos', 'full-body', 'piernas'];
+function comboById(id) { return ROUTINE_COMBOS.find(c => c.id === id) || ROUTINE_COMBOS[0]; }
+
+/* ====================== ESTADO ====================== */
+let state = {
+  nutrition: { settings: {}, weights: {} }, // solo lectura (de NutrIA)
+  gym: { exercises: DEFAULT_EXERCISES, logs: {}, currentRoutine: null, routineHistory: [], sportLogs: {} },
+  sports: { profiles: {}, trainings: {}, matches: {}, badges: [], enabledSports: ['rugby', 'futbol', 'padel'] },
+  sportMedia: { sportPhotos: {}, sportBackgrounds: {} },
+  integrations: {}
+};
+let selectedDate = todayStr();
+let activeTab = 'actividad';
+let activeGymTab = 'registrar';
+let activeActividadTab = 'gimnasio';
+let charts = {};
+let pendingSync = { gym: false, sports: false, sportMedia: false };
+
+/* ====================== UTILIDADES ====================== */
+function todayStr() {
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
+}
+function addDaysStr(dateStr, n) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function fmtLabel(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'short' });
+}
+function fmtFull(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  return d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function getMonday(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = d.getDay();
+  d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+  return d.toISOString().slice(0, 10);
+}
+function uid() { return Math.random().toString(36).slice(2, 10); }
+const APP_VERSION = 'v1';
+function setSaving(msg) { document.getElementById('saving-indicator').textContent = msg || ('PotencIA ' + APP_VERSION); }
+function showOffline(show, message) {
+  const el = document.getElementById('offline-badge');
+  if (message) el.textContent = message;
+  el.classList.toggle('show', !!show);
+}
+function showGlobalError(msg) {
+  const box = document.getElementById('global-error');
+  if (!msg) { box.classList.remove('show'); return; }
+  box.textContent = msg; box.classList.add('show');
+  setTimeout(() => box.classList.remove('show'), 6000);
+}
+
+/* ====================== PERSISTENCIA: Supabase + cache local + cola offline ====================== */
+async function jsonbinGet(domain) {
+  const { data: userData, error: userErr } = await supabaseClient.auth.getUser();
+  if (userErr || !userData.user) { const err = new Error('Sin sesión activa'); err.status = 401; throw err; }
+  let res;
+  try {
+    res = await supabaseClient
+      .from('user_data')
+      .select('data,updated_at')
+      .eq('user_id', userData.user.id)
+      .eq('domain', domain)
+      .maybeSingle();
+  } catch (networkErr) {
+    const err = new Error('No se pudo contactar a Supabase: ' + networkErr.message);
+    err.networkFailure = true;
+    throw err;
+  }
+  if (res.error) {
+    const err = new Error('supabase get ' + domain + ': ' + res.error.message);
+    err.status = 500;
+    throw err;
+  }
+  lastServerTs[domain] = res.data ? res.data.updated_at : null;
+  return res.data ? res.data.data : {};
+}
+const lastServerTs = {};
+function syncedKey(domain) { return 'bc_synced_' + domain; }
+function getSynced(domain) { try { return localStorage.getItem(syncedKey(domain)); } catch (e) { return null; } }
+function setSynced(domain, ts) { try { if (ts) localStorage.setItem(syncedKey(domain), ts); } catch (e) {} }
+function sameTs(a, b) { return !!a && !!b && Math.abs(Date.parse(a) - Date.parse(b)) < 5; }
+function syncMessageFor(e) {
+  if (e && e.conflict) return 'Otro dispositivo guardó cambios — cerrá y reabrí la app para sincronizar';
+  if (e && e.networkFailure) return 'No se pudo conectar con el servidor — guardando local';
+  if (e && e.status === 401) return 'Sesión vencida — volvé a iniciar sesión';
+  return 'No se pudo guardar — reintenta solo';
+}
+let cachedSession = null;
+supabaseClient.auth.getSession().then(r => { cachedSession = r.data && r.data.session; }).catch(() => {});
+supabaseClient.auth.onAuthStateChange((_ev, session) => { cachedSession = session; });
+async function jsonbinPut(domain, record, opts) {
+  let session = cachedSession;
+  if (!session) {
+    try { const r = await supabaseClient.auth.getSession(); session = r.data && r.data.session; cachedSession = session; } catch (e) {}
+  }
+  if (!session || !session.user) { const err = new Error('Sin sesión activa'); err.status = 401; throw err; }
+  // Candado: si OTRO dispositivo guardó algo desde la última vez que este lo vio, no pisamos su trabajo.
+  const knownTs = getSynced(domain);
+  if (knownTs && !(opts && opts.force)) {
+    let chk;
+    try {
+      chk = await supabaseClient.from('user_data').select('updated_at').eq('user_id', session.user.id).eq('domain', domain).maybeSingle();
+    } catch (networkErr) {
+      const err = new Error('No se pudo contactar a Supabase: ' + networkErr.message); err.networkFailure = true; throw err;
+    }
+    if (chk.data && chk.data.updated_at && Date.parse(chk.data.updated_at) > Date.parse(knownTs) + 5) {
+      const err = new Error('conflicto: otro dispositivo guardó cambios en ' + domain); err.conflict = true; throw err;
+    }
+  }
+  const ts = new Date().toISOString();
+  let res;
+  try {
+    res = await supabaseClient
+      .from('user_data')
+      .upsert({ user_id: session.user.id, domain, data: record, updated_at: ts }, { onConflict: 'user_id,domain' });
+  } catch (networkErr) {
+    const err = new Error('No se pudo contactar a Supabase: ' + networkErr.message);
+    err.networkFailure = true;
+    throw err;
+  }
+  if (res.error) {
+    const err = new Error('supabase put ' + domain + ': ' + res.error.message);
+    err.status = 500;
+    throw err;
+  }
+  setSynced(domain, ts);
+  return true;
+}
+
+function cacheKey(domain) { return 'bc_cache_' + domain; }
+function pendingKey(domain) { return 'bc_pending_' + domain; }
+function saveLocalCache(domain, record) {
+  try { localStorage.setItem(cacheKey(domain), JSON.stringify(record)); } catch (e) {}
+}
+function loadLocalCache(domain) {
+  try {
+    const raw = localStorage.getItem(cacheKey(domain));
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) { return null; }
+}
+const failedSync = {};
+function markPending(domain, isPending, message) {
+  setPendingFlag(domain, isPending);
+  failedSync[domain] = !!isPending && !!message; // el aviso "sin conexión" solo aparece si realmente falló
+  showOffline(Object.values(failedSync).some(Boolean), message);
+}
+
+const DEBOUNCE_MS = 600;
+const pendingWriteTimers = {};
+const dirtyVersion = { gym: 0, sports: 0, sportMedia: 0 };
+const flushing = {};
+function setPendingFlag(domain, on) {
+  pendingSync[domain] = on;
+  try { if (on) localStorage.setItem(pendingKey(domain), '1'); else localStorage.removeItem(pendingKey(domain)); } catch (e) {}
+}
+async function flushDomain(domain) {
+  clearTimeout(pendingWriteTimers[domain]);
+  delete pendingWriteTimers[domain];
+  if (flushing[domain]) { flushing[domain] = 'again'; return; }
+  flushing[domain] = true;
+  try {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const record = state[domain];
+      if (!record) return;
+      const v = dirtyVersion[domain];
+      try {
+        await jsonbinPut(domain, record);
+      } catch (e) {
+        const message = syncMessageFor(e);
+        if (e && e.conflict) conflictDomains[domain] = true;
+        console.warn('Error al guardar en Supabase:', e.message);
+        markPending(domain, true, message);
+        setSaving(message);
+        return;
+      }
+      // Solo se limpia el pendiente si NO hubo ediciones nuevas mientras guardaba
+      if (dirtyVersion[domain] === v) {
+        markPending(domain, false);
+        { const n = new Date(); setSaving('Guardado ✓ ' + String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0') + ' · ' + APP_VERSION); }
+        return;
+      }
+    }
+  } finally {
+    delete flushing[domain];
+  }
+}
+// Al cerrar/ocultar la app: guardado inmediato con keepalive (sobrevive al cierre del PWA)
+function keepaliveSave(domain) {
+  const record = state[domain];
+  if (!record || !cachedSession || conflictDomains[domain]) return false;
+  const kaTs = new Date().toISOString();
+  const body = JSON.stringify([{ user_id: cachedSession.user.id, domain, data: record, updated_at: kaTs }]);
+  if (body.length > 60000) return false; // límite de keepalive ~64KB
+  try {
+    fetch(SUPABASE_URL + '/rest/v1/user_data?on_conflict=user_id,domain', {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': 'Bearer ' + cachedSession.access_token,
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body
+    }).then(r => { if (r.ok) { setSynced(domain, kaTs); if (dirtyVersion[domain] === dv[domain]) markPending(domain, false); } }).catch(() => {});
+    return true;
+  } catch (e) { return false; }
+}
+const dv = {};
+const conflictDomains = {};
+function flushAllPending() {
+  OWNED_DOMAINS.forEach(domain => {
+    if (!pendingSync[domain] && !pendingWriteTimers[domain]) return;
+    dv[domain] = dirtyVersion[domain];
+    clearTimeout(pendingWriteTimers[domain]);
+    delete pendingWriteTimers[domain];
+    if (!keepaliveSave(domain)) flushDomain(domain);
+  });
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushAllPending(); });
+window.addEventListener('pagehide', flushAllPending);
+window.addEventListener('beforeunload', () => {
+  if (OWNED_DOMAINS.some(d => pendingSync[d])) flushAllPending();
+});
+
+function domainSizeMetric(domain, record) {
+  if (!record) return 0;
+  if (domain === 'nutrition') return Object.keys(record.days || {}).length;
+  if (domain === 'gym') return Object.keys(record.logs || {}).length + Object.keys(record.sportLogs || {}).length;
+  if (domain === 'sports') return Object.values(record.matches || {}).reduce((s, arr) => s + (arr ? arr.length : 0), 0) + Object.values(record.trainings || {}).reduce((s, arr) => s + (arr ? arr.length : 0), 0);
+  if (domain === 'sportMedia') return Object.keys(record.sportPhotos || {}).length + Object.keys(record.sportBackgrounds || {}).length;
+  return 0;
+}
+let lastKnownDomainSize = {};
+async function persistDomain(domain, record) {
+  if (!OWNED_DOMAINS.includes(domain)) { console.warn('PotencIA no escribe ' + domain + ' (lo maneja NutrIA)'); return; }
+  const newSize = domainSizeMetric(domain, record);
+  const prevSize = lastKnownDomainSize[domain];
+  if (prevSize != null && prevSize >= 4 && newSize < prevSize * 0.5) {
+    const sure = confirm(`Ojo: estás por guardar bastante menos datos de ${domain} de los que ya tenías (${prevSize} → ${newSize}). ¿Seguro que querés continuar? Si no estás seguro, cancelá esto y contame qué pasó antes de seguir.`);
+    if (!sure) { renderAll(); return; }
+  }
+  lastKnownDomainSize[domain] = newSize;
+  saveLocalCache(domain, record);
+  dirtyVersion[domain]++;
+  setPendingFlag(domain, true); // pendiente desde el instante de la edición: si la app se cierra, al reabrir se sube la copia local
+  setSaving('Guardando…');
+  clearTimeout(pendingWriteTimers[domain]);
+  pendingWriteTimers[domain] = setTimeout(() => flushDomain(domain), DEBOUNCE_MS);
+}
+async function persistGym() { await persistDomain('gym', state.gym); if (appStarted) renderHero(); }
+async function persistSports() { await persistDomain('sports', state.sports); }
+async function persistSportMedia() { await persistDomain('sportMedia', state.sportMedia); }
+let appStarted = false;
+
+async function trySyncPending() {
+  for (const domain of OWNED_DOMAINS) {
+    if (pendingSync[domain] && !flushing[domain] && state[domain]) await flushDomain(domain);
+  }
+}
+setInterval(() => { if (Object.values(failedSync).some(Boolean)) trySyncPending(); }, 15000);
+window.addEventListener('online', trySyncPending);
+
+/* ====================== CARGA SEGURA: nunca pisar datos más completos ====================== */
+function saveBackup(domain, record, reason) {
+  try { localStorage.setItem('bc_backup_' + domain, JSON.stringify({ ts: new Date().toISOString(), reason, data: record })); } catch (e) {}
+}
+const DOMAIN_LABEL = { gym: 'gimnasio', sports: 'deportes', sportMedia: 'fotos de deportes' };
+async function loadDomain(domain, current) {
+  const cached = loadLocalCache(domain);
+  const pending = localStorage.getItem(pendingKey(domain)) === '1';
+  let server, serverTs;
+  try {
+    server = await jsonbinGet(domain);
+    serverTs = lastServerTs[domain];
+  } catch (e) {
+    if (cached) { markPending(domain, true, syncMessageFor(e)); console.warn('Error al cargar ' + domain + ':', e.message); return cached; }
+    return current;
+  }
+  const synced = getSynced(domain);
+  const serverEmpty = !server || Object.keys(server).length === 0;
+  const serverChanged = !!(synced && serverTs && !sameTs(serverTs, synced));
+  const localLen = cached ? JSON.stringify(cached).length : 0;
+  const serverLen = serverEmpty ? 0 : JSON.stringify(server).length;
+  const localRicher = localLen > serverLen * 1.05;
+  let chosen = server, pushLocal = false, loser = null, reason = '';
+  if (!cached) {
+    chosen = server;
+  } else if (serverEmpty) {
+    chosen = cached; pushLocal = true;
+  } else if (pending && synced && !serverChanged) {
+    chosen = cached; pushLocal = true;                       // caso normal: cambios míos todavía sin subir
+  } else if (pending && !synced) {
+    if (localRicher) { chosen = cached; pushLocal = true; loser = server; reason = 'servidor con menos datos'; }
+    else { chosen = server; loser = cached; reason = 'copia local pendiente con menos datos'; }
+  } else if (localRicher && (serverChanged || !synced)) {
+    const lm = domainSizeMetric(domain, cached), sm = domainSizeMetric(domain, server);
+    const restore = confirm(`Este dispositivo tiene más datos de ${DOMAIN_LABEL[domain] || domain} que la nube (${lm} registros vs ${sm}). Puede que otro dispositivo los haya pisado.\n\nAceptar = recuperar los de este dispositivo y subirlos a la nube.\nCancelar = quedarme con los de la nube (los de este dispositivo quedan guardados como respaldo).`);
+    if (restore) { chosen = cached; pushLocal = true; loser = server; reason = 'restaurado desde este dispositivo'; }
+    else { chosen = server; loser = cached; reason = 'elegiste la nube'; }
+  } else {
+    chosen = server;
+    if (cached && (pending || serverChanged)) { loser = cached; reason = 'cambió en la nube'; }
+  }
+  if (loser) saveBackup(domain, loser, reason);
+  if (pushLocal) {
+    try { await jsonbinPut(domain, chosen, { force: true }); markPending(domain, false); }
+    catch (e) { markPending(domain, true, syncMessageFor(e)); }
+  } else {
+    markPending(domain, false);
+    setSynced(domain, serverTs);
+  }
+  saveLocalCache(domain, chosen);
+  return chosen;
+}
+
+// Lectura de un bloque que maneja NutrIA: siempre manda la nube, nunca se sube nada.
+async function loadReadOnly(domain) {
+  try {
+    const data = await jsonbinGet(domain);
+    saveLocalCache(domain, data);
+    return data || {};
+  } catch (e) {
+    return loadLocalCache(domain) || {};
+  }
+}
+
+async function loadAll() {
+  // Gimnasio (propio)
+  state.gym = await loadDomain('gym', state.gym);
+  if (!state.gym.exercises || !state.gym.exercises.length) state.gym.exercises = DEFAULT_EXERCISES;
+  if (!state.gym.logs) state.gym.logs = {};
+  if (state.gym.routineHistory === undefined) state.gym.routineHistory = [];
+  if (!state.gym.sportLogs) state.gym.sportLogs = {};
+
+  // Perfil deportivo (propio)
+  state.sports = await loadDomain('sports', state.sports);
+  if (!state.sports.profiles) state.sports.profiles = {};
+  if (!state.sports.trainings) state.sports.trainings = {};
+  if (!state.sports.matches) state.sports.matches = {};
+  if (!state.sports.badges) state.sports.badges = [];
+  if (!state.sports.enabledSports) state.sports.enabledSports = ['rugby', 'futbol', 'padel'];
+
+  // De NutrIA, solo lectura: peso (para estimar kcal), foto de perfil y entrenamientos del Whoop
+  state.nutrition = await loadReadOnly('nutrition');
+  if (!state.nutrition.settings) state.nutrition.settings = {};
+  if (!state.nutrition.weights) state.nutrition.weights = {};
+  state.integrations = await loadReadOnly('integrations');
+
+  // Fotos de deportes (propio). La primera vez se copian desde el bloque de fotos de NutrIA.
+  state.sportMedia = await loadDomain('sportMedia', state.sportMedia);
+  if (!state.sportMedia.sportPhotos && !state.sportMedia.sportBackgrounds) {
+    const photos = await loadReadOnly('photos');
+    state.sportMedia = { sportPhotos: photos.sportPhotos || {}, sportBackgrounds: photos.sportBackgrounds || {} };
+    if (Object.keys(state.sportMedia.sportPhotos).length || Object.keys(state.sportMedia.sportBackgrounds).length) persistSportMedia();
+  }
+  if (!state.sportMedia.sportPhotos) state.sportMedia.sportPhotos = {};
+  if (!state.sportMedia.sportBackgrounds) state.sportMedia.sportBackgrounds = {};
+
+  // Base para el freno de seguridad de guardados
+  OWNED_DOMAINS.forEach(domain => {
+    lastKnownDomainSize[domain] = domainSizeMetric(domain, state[domain]);
+  });
+}
+
+/* ====================== NUTRICIÓN: helpers de datos ====================== */
+function dayData(dateStr) { return state.nutrition.days[dateStr] || { foods: [], activities: [] }; }
+function ensureDay(dateStr) {
+  if (!state.nutrition.days[dateStr]) state.nutrition.days[dateStr] = { foods: [], activities: [] };
+  return state.nutrition.days[dateStr];
+}
+
+/* ====================== COMPOSICIÓN CORPORAL (fórmula Marina EE.UU.) ====================== */
+const BODY_SILHOUETTE_SVG = `<svg viewBox="0 0 200 420" width="72" height="150" fill="currentColor">
+  <circle cx="100" cy="34" r="26"/>
+  <rect x="90" y="58" width="20" height="16" rx="4"/>
+  <path d="M42,78 Q100,64 158,78 L150,188 Q100,202 50,188 Z"/>
+  <rect x="18" y="80" width="24" height="118" rx="12"/>
+  <rect x="158" y="80" width="24" height="118" rx="12"/>
+  <rect x="56" y="192" width="38" height="202" rx="16"/>
+  <rect x="106" y="192" width="38" height="202" rx="16"/>
+</svg>`;
+
+/* ====================== GIMNASIO: helpers de datos ====================== */
+function lastSessionFor(exerciseName) {
+  const dates = Object.keys(state.gym.logs).sort().reverse();
+  for (const d of dates) {
+    const entries = state.gym.logs[d].filter(en => en.exerciseName.toLowerCase() === exerciseName.toLowerCase());
+    if (entries.length) {
+      const entry = entries[entries.length - 1];
+      const best = entry.sets.reduce((b, s) => (s.weight > (b ? b.weight : -1) ? s : b), null);
+      return { date: d, best };
+    }
+  }
+  return null;
+}
+function getLastEntryFor(exerciseName) {
+  const dates = Object.keys(state.gym.logs).sort().reverse();
+  for (const d of dates) {
+    const entries = state.gym.logs[d].filter(en => en.exerciseName.toLowerCase() === exerciseName.toLowerCase());
+    if (entries.length) return { date: d, entry: entries[entries.length - 1] };
+  }
+  return null;
+}
+function parseRepsRange(str) {
+  if (!str) return null;
+  const nums = String(str).match(/\d+/g);
+  if (!nums || !nums.length) return null;
+  const vals = nums.map(Number);
+  return { min: Math.min(...vals), max: Math.max(...vals) };
+}
+function nextIncrement(weight) {
+  if (weight < 20) return 1.25;
+  if (weight < 60) return 2.5;
+  return 5;
+}
+function suggestNextWeight(exerciseName, repsRangeStr) {
+  const last = getLastEntryFor(exerciseName);
+  const range = parseRepsRange(repsRangeStr);
+  if (!last || !last.entry.sets.length || !range) return null;
+  const sets = last.entry.sets;
+  const maxWeightUsed = Math.max(...sets.map(s => s.weight));
+  const setsAtMaxWeight = sets.filter(s => s.weight === maxWeightUsed);
+  const allHitTop = setsAtMaxWeight.every(s => s.reps >= range.max);
+  const allBelowBottom = setsAtMaxWeight.every(s => s.reps < range.min);
+  if (allHitTop) {
+    const inc = nextIncrement(maxWeightUsed);
+    const next = Math.round((maxWeightUsed + inc) * 4) / 4;
+    return { weight: next, message: `Completaste el rango de reps con ${maxWeightUsed}kg — subí a ${next}kg esta semana.` };
+  }
+  if (allBelowBottom) {
+    return { weight: maxWeightUsed, message: `No llegaste al mínimo de reps con ${maxWeightUsed}kg — repetí ese peso y priorizá completar las series.` };
+  }
+  return { weight: maxWeightUsed, message: `Te faltó completar el rango con ${maxWeightUsed}kg — probá de nuevo ese peso antes de subir.` };
+}
+function pickExercisesForGroups(groups, library) {
+  return groups.map(g => {
+    const opts = library.filter(e => e.group === g);
+    if (!opts.length) return null;
+    const pick = opts[Math.floor(Math.random() * opts.length)];
+    return { name: pick.name, sets: 4, reps: '8-10', note: '' };
+  }).filter(Boolean);
+}
+function buildLocalRoutine(plan, library) {
+  return {
+    splitName: plan.map(p => p.focus).join(' / '),
+    days: plan.map(p => ({ day: p.day, focus: p.focus, exercises: pickExercisesForGroups(comboById(p.comboId).groups, library) })),
+    coachNote: 'Rutina generada localmente porque no se pudo contactar a la IA. Ajustá los pesos según cómo te sientas y priorizá la técnica.'
+  };
+}
+
+/* ====================== RENDER: HERO ====================== */
+let lastHeroBalance = null;
+
+/* ====================== RENDER: DÍA ====================== */
+let expandedFoodIds = new Set();
+let editingActivityId = null;
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+/* ====================== RENDER: HISTORIAL ====================== */
+function average(arr) { return arr.reduce((s, x) => s + x, 0) / arr.length; }
+/* ====================== FOTOS DE PROGRESO ====================== */
+function renderProfilePhoto() {
+  const img = document.getElementById('profile-photo-img');
+  const placeholder = document.getElementById('profile-photo-placeholder');
+  const photo = state.nutrition.settings.profilePhoto;
+  if (photo) {
+    img.src = photo; img.style.display = 'block'; placeholder.style.display = 'none';
+  } else {
+    img.style.display = 'none'; placeholder.style.display = 'block';
+  }
+}
+function compressImageFile(file, maxWidth) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = () => { img.src = reader.result; };
+    reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
+    img.onload = () => {
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.6));
+    };
+    img.onerror = () => reject(new Error('No se pudo procesar la imagen'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function drawChart(canvasId, type, data, extraOptions) {
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  if (charts[canvasId]) charts[canvasId].destroy();
+  charts[canvasId] = new Chart(ctx, {
+    type, data,
+    options: Object.assign({ responsive: true, plugins: { legend: { display: type === 'line' } } }, extraOptions || {})
+  });
+}
+
+/* ====================== RENDER: GIMNASIO ====================== */
+function renderExerciseDatalist() {
+  const set = new Set(state.gym.exercises.map(e => e.name));
+  Object.values(state.gym.logs).forEach(entries => entries.forEach(en => set.add(en.exerciseName)));
+  const names = Array.from(set).sort();
+  document.getElementById('exercise-list').innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join('');
+  const sel = document.getElementById('progress-exercise');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">Elegí un ejercicio</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+  if (names.includes(current)) sel.value = current;
+}
+function ytSearchUrl(exerciseName) {
+  return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(exerciseName + ' técnica ejercicio');
+}
+let gymEstimatingIds = new Set();
+async function estimateGymEntryCalories(dateStr, entryId) {
+  if (gymEstimatingIds.has(entryId)) return;
+  gymEstimatingIds.add(entryId);
+  const entries = state.gym.logs[dateStr];
+  if (!entries) { gymEstimatingIds.delete(entryId); return; }
+  const entry = entries.find(en => en.id === entryId);
+  if (!entry) { gymEstimatingIds.delete(entryId); return; }
+  const estimatedMinutes = Math.max(6, entry.sets.length * 2.5);
+  try {
+    const parsed = await callAiFunction({
+      action: 'actividad', activityName: entry.exerciseName,
+      durationMin: estimatedMinutes, weightKg: lastLoggedWeight()
+    });
+    entry.caloriesBurned = Math.round(Number(parsed.calories)) || null;
+    persistGym();
+    renderGymLog();
+  } catch (err) {
+    // si falla, el entry queda sin estimación; no bloquea nada
+  } finally {
+    gymEstimatingIds.delete(entryId);
+  }
+}
+function gymDayTotalCalories() {
+  const entries = state.gym.logs[selectedDate] || [];
+  const withCal = entries.filter(en => en.caloriesBurned != null);
+  if (!withCal.length) return null;
+  return withCal.reduce((s, en) => s + en.caloriesBurned, 0);
+}
+function isNewPR(exerciseName, weight, excludeDate) {
+  let maxWeight = 0;
+  Object.keys(state.gym.logs).forEach(d => {
+    if (d === excludeDate) return;
+    state.gym.logs[d].forEach(en => {
+      if (en.exerciseName.toLowerCase() !== exerciseName.toLowerCase()) return;
+      en.sets.forEach(s => { if (s.weight > maxWeight) maxWeight = s.weight; });
+    });
+  });
+  return maxWeight > 0 && weight > maxWeight;
+}
+function dayHadPR(dateStr) {
+  const entries = state.gym.logs[dateStr] || [];
+  return entries.some(en => en.sets.some(s => isNewPR(en.exerciseName, s.weight, dateStr)));
+}
+let expandedGymIds = new Set();
+function renderGymLog() {
+  document.getElementById('gym-log-title').textContent = 'Entrenamiento del ' + fmtLabel(selectedDate);
+  const entries = state.gym.logs[selectedDate] || [];
+  const list = document.getElementById('gym-log-list');
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty">Arrancá cargando el primer ejercicio de hoy.</div>';
+    document.getElementById('gym-day-total').innerHTML = '';
+    return;
+  }
+  list.innerHTML = entries.map(en => {
+    const bestSet = en.sets.reduce((b, s) => (s.weight > (b ? b.weight : -1) ? s : b), null);
+    const pr = isNewPR(en.exerciseName, bestSet.weight, selectedDate);
+    const expanded = expandedGymIds.has(en.id);
+    return `
+    <div class="entry-expandable">
+      <div class="entry" data-toggle-gym="${en.id}" style="cursor:pointer;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="chevron ${expanded ? 'open' : ''}">›</span>
+          <div>
+            <div class="entry-name">${escapeHtml(en.exerciseName)} <span class="entry-meta">(${escapeHtml(en.group)})</span>${pr ? ' <span style="color:var(--gold); font-weight:800; font-size:12px;">¡PR!</span>' : ''}</div>
+            <div class="entry-meta">${en.sets.length} serie${en.sets.length === 1 ? '' : 's'} · mejor ${bestSet.reps}x${bestSet.weight}kg</div>
+          </div>
+        </div>
+        <div class="entry-right">
+          <button class="del" data-remove-gym="${en.id}">✕</button>
+        </div>
+      </div>
+      ${expanded ? `<div class="entry-detail" style="flex-direction:column; align-items:flex-start; gap:6px;">
+        <div class="entry-meta">${en.sets.map(s => `${s.reps}x${s.weight}kg`).join(' · ')}</div>
+        ${en.note ? `<div class="entry-meta">${escapeHtml(en.note)}</div>` : ''}
+        <div class="entry-meta">
+          <a href="${ytSearchUrl(en.exerciseName)}" target="_blank" rel="noopener" class="video-link">Ver técnica</a>
+          ${en.caloriesBurned != null ? ` · ≈${en.caloriesBurned} kcal quemadas` : ' · estimando kcal…'}
+        </div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-toggle-gym]').forEach(el => {
+    el.onclick = (e) => {
+      if (e.target.closest('.del')) return;
+      const id = el.dataset.toggleGym;
+      if (expandedGymIds.has(id)) expandedGymIds.delete(id); else expandedGymIds.add(id);
+      renderGymLog();
+    };
+  });
+
+  const total = gymDayTotalCalories();
+  const totalBox = document.getElementById('gym-day-total');
+  if (total != null) {
+    totalBox.innerHTML = `
+      <div class="coach-note" style="margin-top:12px;">
+        Total estimado de la sesión: <strong>≈${total} kcal</strong>
+        <div class="hint" style="margin-top:4px;">NutrIA lo suma solo a tu balance del día.</div>
+      </div>`;
+  } else {
+    totalBox.innerHTML = '';
+  }
+
+  entries.forEach(en => {
+    if (en.caloriesBurned == null) estimateGymEntryCalories(selectedDate, en.id);
+  });
+}
+function renderRoutine() {
+  const container = document.getElementById('routine-content');
+  const r = state.gym.currentRoutine;
+  if (!r) {
+    container.innerHTML = '<div class="empty">Todavía no generaste una rutina. Tocá el botón para armar la de esta semana según tu historial.</div>';
+    return;
+  }
+  container.innerHTML = `
+    <div class="routine-split">${escapeHtml(r.splitName)}</div>
+    ${r.coachNote ? `<div class="coach-note">${escapeHtml(r.coachNote)}</div>` : ''}
+    ${r.days.map(d => `
+      <div class="routine-day">
+        <div class="routine-day-head">
+          <div class="routine-day-name">${escapeHtml(d.day)}</div>
+          <div class="routine-day-focus">${escapeHtml(d.focus)}</div>
+        </div>
+        ${d.exercises.map(ex => {
+          const last = lastSessionFor(ex.name);
+          const suggestion = suggestNextWeight(ex.name, ex.reps);
+          return `<div class="routine-ex">
+            <div>
+              <div class="routine-ex-name">${escapeHtml(ex.name)}</div>
+              ${last && last.best ? `<div class="routine-ex-last">Última vez: ${last.best.reps}x${last.best.weight}kg (${fmtLabel(last.date)})</div>` : ''}
+              ${suggestion ? `<div class="routine-ex-suggestion">Sugerido: ${escapeHtml(suggestion.message)}</div>` : ''}
+              <a href="${ytSearchUrl(ex.name)}" target="_blank" rel="noopener" class="video-link">Ver técnica</a>
+            </div>
+            <div class="routine-ex-meta">${ex.sets}x${ex.reps}</div>
+          </div>`;
+        }).join('')}
+      </div>`).join('')}
+  `;
+}
+function renderProgress() {
+  const exercise = document.getElementById('progress-exercise').value;
+  const empty = document.getElementById('progress-empty');
+  const content = document.getElementById('progress-content');
+  if (!exercise) { empty.textContent = 'Elegí un ejercicio para ver su evolución de cargas.'; empty.style.display = 'block'; content.style.display = 'none'; return; }
+
+  const dates = Object.keys(state.gym.logs).sort();
+  const points = [];
+  dates.forEach(d => {
+    const entries = state.gym.logs[d].filter(en => en.exerciseName.toLowerCase() === exercise.toLowerCase());
+    if (!entries.length) return;
+    let maxWeight = 0, volume = 0, est1rm = 0;
+    entries.forEach(en => en.sets.forEach(s => {
+      if (s.weight > maxWeight) maxWeight = s.weight;
+      volume += s.reps * s.weight;
+      const e1 = s.weight * (1 + s.reps / 30);
+      if (e1 > est1rm) est1rm = Math.round(e1);
+    }));
+    points.push({ label: fmtLabel(d), maxWeight, volume, est1rm });
+  });
+
+  if (!points.length) { empty.textContent = 'Todavía no hay registros de este ejercicio.'; empty.style.display = 'block'; content.style.display = 'none'; return; }
+  empty.style.display = 'none'; content.style.display = 'block';
+
+  drawChart('chart-progress-weight', 'line', {
+    labels: points.map(p => p.label),
+    datasets: [
+      { label: 'Peso máx (kg)', data: points.map(p => p.maxWeight), borderColor: '#1F6F4A', backgroundColor: '#1F6F4A', pointRadius: 3 },
+      { label: '1RM estimado (kg)', data: points.map(p => p.est1rm), borderColor: '#33475B', borderDash: [4,4], pointRadius: 0 }
+    ]
+  }, { scales: { y: { grid: { color: '#E4E1D8' } }, x: { grid: { display: false } } } });
+
+  drawChart('chart-progress-volume', 'bar', {
+    labels: points.map(p => p.label),
+    datasets: [{ label: 'Volumen', data: points.map(p => p.volume), backgroundColor: '#1F6F4A', borderRadius: 4 }]
+  }, { scales: { y: { grid: { color: '#E4E1D8' } }, x: { grid: { display: false } } } });
+}
+
+/* ====================== RENDER: CONFIG ====================== */
+
+function renderHero() {
+  document.getElementById('hero-date').textContent = fmtFull(selectedDate);
+  document.getElementById('date-input').value = selectedDate;
+  const entries = state.gym.logs[selectedDate] || [];
+  const sportEntries = state.gym.sportLogs[selectedDate] || [];
+  const sets = entries.reduce((s, en) => s + en.sets.length, 0);
+  const volume = entries.reduce((s, en) => s + en.sets.reduce((a, st) => a + (Number(st.reps) || 0) * (Number(st.weight) || 0), 0), 0);
+  const sportMin = sportEntries.reduce((s, en) => s + (Number(en.durationMin) || 0), 0);
+  const heroNum = document.getElementById('hero-number');
+  if (entries.length || sportEntries.length) {
+    const parts = [];
+    if (entries.length) parts.push(entries.length + (entries.length === 1 ? ' ejercicio' : ' ejercicios'));
+    if (sportEntries.length) parts.push(sportEntries.length + (sportEntries.length === 1 ? ' deporte' : ' deportes'));
+    heroNum.textContent = parts.join(' · ');
+  } else {
+    heroNum.textContent = 'Día libre';
+  }
+  const kcal = [...entries, ...sportEntries].reduce((s, en) => s + (Number(en.caloriesBurned) || 0), 0);
+  document.getElementById('hero-sub').textContent = kcal
+    ? `≈${kcal} kcal quemadas — NutrIA las suma solo a tu balance`
+    : (entries.length || sportEntries.length ? 'Estimando calorías…' : 'Registrá tu entrenamiento y NutrIA lo suma solo');
+  document.getElementById('streak-badge').textContent = dayHadPR(selectedDate) ? '🏆 Récord personal hoy' : '';
+  document.getElementById('stat-sets').textContent = sets;
+  document.getElementById('stat-volume').textContent = volume >= 1000 ? (Math.round(volume / 100) / 10) + ' t' : volume + ' kg';
+  document.getElementById('stat-deporte').textContent = sportMin + ' min';
+  const monday = getMonday(selectedDate);
+  let sessions = 0, load = 0;
+  for (let k = 0; k < 7; k++) {
+    const d = addDaysStr(monday, k);
+    if ((state.gym.logs[d] || []).length) sessions++;
+    (state.gym.sportLogs[d] || []).forEach(en => { load += (Number(en.durationMin) || 0) * (Number(en.rpe) || 0); });
+  }
+  document.getElementById('stat-week-sessions').textContent = sessions + (sessions === 1 ? ' sesión' : ' sesiones');
+  document.getElementById('stat-week-load').textContent = load;
+}
+
+/* ====================== RENDER GENERAL ====================== */
+function renderAll() {
+  renderHero();
+  renderExerciseDatalist();
+  renderGymLog();
+  renderRoutine();
+  renderProgress();
+  renderDeporteDatalist();
+  renderDeporteLog();
+  renderCarga();
+  renderSportSection();
+  updateHeroVisibility();
+  renderProfilePhoto();
+}
+
+/* ====================== IA: fotos y rutina (vía función serverless) ====================== */
+/* ====================== WHOOP ====================== */
+
+
+
+
+
+
+/* ====================== NOTIFICACIONES PUSH ====================== */
+
+
+let nutriaHistory = [];
+
+async function callAiFunction(payload) {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  const res = await fetch(NUTRIA_URL + '/.netlify/functions/ai', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-App-Token': APP_TOKEN,
+      'Authorization': 'Bearer ' + (session ? session.access_token : '')
+    },
+    body: JSON.stringify(payload)
+  });
+  if (res.status === 429) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || 'Llegaste al límite diario de uso de IA. Probá de nuevo mañana.');
+  }
+  if (!res.ok) throw new Error('función IA: ' + res.status);
+  return res.json();
+}
+
+let barcodeReader = null;
+let barcodeProduct = null;
+
+let currentPhotoSuggestion = null;
+
+
+function lastLoggedWeight() {
+  const dates = Object.keys(state.nutrition.weights || {}).sort().reverse();
+  return dates.length ? state.nutrition.weights[dates[0]] : null;
+}
+
+function renderRoutineDayPickers() {
+  const count = Math.min(7, Math.max(1, Math.round(Number(document.getElementById('routine-days-count').value)) || 1));
+  const container = document.getElementById('routine-day-pickers');
+  const existing = Array.from(container.querySelectorAll('select')).map(s => s.value);
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const defaultId = existing[i] || ROUTINE_DEFAULT_SEQUENCE[i % ROUTINE_DEFAULT_SEQUENCE.length];
+    const row = document.createElement('div');
+    row.className = 'form-row';
+    row.style.marginTop = i === 0 ? '0' : '8px';
+    row.innerHTML = `<div class="field grow"><label>Día ${i + 1}</label>
+      <select class="routine-day-select">
+        ${ROUTINE_COMBOS.map(c => `<option value="${c.id}" ${c.id === defaultId ? 'selected' : ''}>${escapeHtml(c.label)}</option>`).join('')}
+      </select></div>`;
+    container.appendChild(row);
+  }
+}
+function getRoutinePlan() {
+  const selects = document.querySelectorAll('#routine-day-pickers .routine-day-select');
+  return Array.from(selects).map((sel, i) => ({
+    day: 'Día ' + (i + 1),
+    comboId: sel.value,
+    focus: comboById(sel.value).label
+  }));
+}
+async function generateRoutine() {
+  const btn = document.getElementById('generate-routine-btn');
+  const errorBox = document.getElementById('routine-error');
+  errorBox.classList.remove('show');
+  btn.disabled = true; btn.textContent = 'Generando…';
+
+  const plan = getRoutinePlan();
+  const recentDates = Object.keys(state.gym.logs).sort().reverse().slice(0, 21);
+  const recentSummary = recentDates.map(d => `${d}: ${state.gym.logs[d].map(en => en.exerciseName).join(', ')}`).join(' | ') || 'sin entrenamientos registrados todavía';
+  const previousSplits = state.gym.routineHistory.slice(-3).map(r => r.splitName)
+    .concat(state.gym.currentRoutine ? [state.gym.currentRoutine.splitName] : []).join(', ') || 'ninguna';
+  const { deficitGoal } = state.nutrition.settings;
+  const goalPhrase = deficitGoal >= 0 ? `déficit de ${deficitGoal} kcal/día` : `superávit de ${Math.abs(deficitGoal)} kcal/día`;
+  const minutesPerSession = Math.max(15, Number(document.getElementById('routine-minutes').value) || 60);
+
+  try {
+    const parsed = await callAiFunction({ action: 'rutina', plan, recentSummary, previousSplits, goalPhrase, minutesPerSession });
+    if (!parsed.days || !parsed.days.length) throw new Error('formato inválido');
+    applyNewRoutine({ splitName: parsed.splitName || plan.map(p => p.focus).join(' / '), days: parsed.days, coachNote: parsed.coachNote || '' });
+  } catch (err) {
+    const local = buildLocalRoutine(plan, state.gym.exercises);
+    applyNewRoutine(local);
+    errorBox.textContent = 'No se pudo generar con IA, armé una rutina alternativa a partir de tu selección. Podés reintentar en unos minutos.';
+    errorBox.classList.add('show');
+  }
+  btn.disabled = false; btn.textContent = 'Generar rutina con esta configuración';
+}
+function applyNewRoutine(routine) {
+  if (state.gym.currentRoutine) state.gym.routineHistory = [...state.gym.routineHistory.slice(-3), state.gym.currentRoutine];
+  state.gym.currentRoutine = { ...routine, weekStart: getMonday(todayStr()), generatedAt: new Date().toISOString() };
+  persistGym();
+  renderRoutine();
+}
+
+/* ====================== DEPORTE ====================== */
+function sportNameOptions() {
+  const set = new Set();
+  Object.values(state.gym.sportLogs).forEach(entries => entries.forEach(en => set.add(en.sport)));
+  return Array.from(set).sort();
+}
+function renderDeporteDatalist() {
+  document.getElementById('deporte-list').innerHTML = sportNameOptions().map(n => `<option value="${escapeHtml(n)}">`).join('');
+}
+let sportEstimatingIds = new Set();
+async function estimateSportEntryCalories(dateStr, entryId) {
+  if (sportEstimatingIds.has(entryId)) return;
+  sportEstimatingIds.add(entryId);
+  const entries = state.gym.sportLogs[dateStr];
+  const entry = entries && entries.find(en => en.id === entryId);
+  if (!entry) { sportEstimatingIds.delete(entryId); return; }
+  try {
+    const parsed = await callAiFunction({
+      action: 'actividad', activityName: entry.sport,
+      durationMin: entry.durationMin, weightKg: lastLoggedWeight()
+    });
+    entry.caloriesBurned = Math.round(Number(parsed.calories)) || null;
+    persistGym();
+    renderDeporteLog();
+  } catch (err) {
+    // sin estimación, no bloquea
+  } finally {
+    sportEstimatingIds.delete(entryId);
+  }
+}
+function deporteDayTotalCalories() {
+  const entries = state.gym.sportLogs[selectedDate] || [];
+  const withCal = entries.filter(en => en.caloriesBurned != null);
+  if (!withCal.length) return null;
+  return withCal.reduce((s, en) => s + en.caloriesBurned, 0);
+}
+function renderDeporteLog() {
+  document.getElementById('deporte-log-title').textContent = 'Deporte del ' + fmtLabel(selectedDate);
+  const entries = state.gym.sportLogs[selectedDate] || [];
+  const list = document.getElementById('deporte-log-list');
+  if (!entries.length) {
+    list.innerHTML = '<div class="empty">Sin sesiones de deporte hoy — sumá la primera.</div>';
+    document.getElementById('deporte-day-total').innerHTML = '';
+    return;
+  }
+  list.innerHTML = entries.map(en => `
+    <div class="entry" style="align-items:flex-start;">
+      <div>
+        <div class="entry-name">${escapeHtml(en.sport)}</div>
+        <div class="entry-meta">${en.durationMin} min · RPE ${en.rpe} · carga ${en.durationMin * en.rpe}</div>
+        ${en.note ? `<div class="entry-meta">${escapeHtml(en.note)}</div>` : ''}
+        ${en.customStats && en.customStats.length ? `<div class="entry-meta">${en.customStats.map(s => escapeHtml(s.label) + ': ' + escapeHtml(s.value)).join(' · ')}</div>` : ''}
+        <div class="entry-meta">${en.caloriesBurned != null ? `≈${en.caloriesBurned} kcal quemadas` : 'estimando kcal…'}</div>
+      </div>
+      <button class="del" data-remove-deporte="${en.id}">✕</button>
+    </div>`).join('');
+
+  const total = deporteDayTotalCalories();
+  const totalBox = document.getElementById('deporte-day-total');
+  if (total != null) {
+    totalBox.innerHTML = `
+      <div class="coach-note" style="margin-top:12px;">
+        Total estimado: <strong>≈${total} kcal</strong>
+        <div class="hint" style="margin-top:4px;">NutrIA lo suma solo a tu balance del día.</div>
+      </div>`;
+  } else {
+    totalBox.innerHTML = '';
+  }
+
+  entries.forEach(en => {
+    if (en.caloriesBurned == null) estimateSportEntryCalories(selectedDate, en.id);
+  });
+}
+function renderDeporteHistorySelect() {
+  const sel = document.getElementById('deporte-history-select');
+  const current = sel.value;
+  const sports = sportNameOptions();
+  sel.innerHTML = '<option value="">Elegí un deporte</option>' + sports.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  if (sports.includes(current)) sel.value = current;
+  renderDeporteHistory();
+}
+function renderDeporteHistory() {
+  const sport = document.getElementById('deporte-history-select').value;
+  const empty = document.getElementById('deporte-history-empty');
+  const content = document.getElementById('deporte-history-content');
+  if (!sport) { empty.style.display = 'block'; content.style.display = 'none'; return; }
+
+  const sessions = [];
+  Object.keys(state.gym.sportLogs).sort().reverse().forEach(d => {
+    state.gym.sportLogs[d].forEach(en => {
+      if (en.sport.toLowerCase() === sport.toLowerCase()) sessions.push({ date: d, ...en });
+    });
+  });
+  if (!sessions.length) { empty.style.display = 'block'; content.style.display = 'none'; return; }
+  empty.style.display = 'none'; content.style.display = 'block';
+
+  // promedios simples para estadísticas numéricas que se repiten
+  const numericTotals = {};
+  sessions.forEach(s => (s.customStats || []).forEach(st => {
+    const num = Number(st.value);
+    if (!isNaN(num) && st.value.trim() !== '') {
+      if (!numericTotals[st.label]) numericTotals[st.label] = { sum: 0, count: 0 };
+      numericTotals[st.label].sum += num;
+      numericTotals[st.label].count++;
+    }
+  }));
+  const avgLines = Object.entries(numericTotals).map(([label, v]) =>
+    `<span style="margin-right:14px;">${escapeHtml(label)}: promedio ${Math.round((v.sum / v.count) * 10) / 10}</span>`).join('');
+
+  content.innerHTML = `
+    <div class="avg-badge">${sessions.length} sesiones registradas</div>
+    ${avgLines ? `<div class="hint" style="margin-bottom:14px;">${avgLines}</div>` : ''}
+    ${sessions.map(s => `
+      <div class="entry" style="align-items:flex-start;">
+        <div>
+          <div class="entry-name">${fmtLabel(s.date)}</div>
+          <div class="entry-meta">${s.durationMin} min · RPE ${s.rpe}</div>
+          ${s.note ? `<div class="entry-meta">${escapeHtml(s.note)}</div>` : ''}
+          ${s.customStats && s.customStats.length ? `<div class="entry-meta">${s.customStats.map(st => escapeHtml(st.label) + ': ' + escapeHtml(st.value)).join(' · ')}</div>` : ''}
+        </div>
+      </div>`).join('')}`;
+}
+function renderCarga() {
+  const emptyEl = document.getElementById('carga-empty');
+  const contentEl = document.getElementById('carga-content');
+  const dates = Object.keys(state.gym.sportLogs).filter(d => state.gym.sportLogs[d].length);
+  if (!dates.length) { emptyEl.style.display = 'block'; contentEl.style.display = 'none'; return; }
+  emptyEl.style.display = 'none'; contentEl.style.display = 'block';
+
+  const weekTotals = {};
+  dates.forEach(d => {
+    const wk = getMonday(d);
+    const dayLoad = state.gym.sportLogs[d].reduce((s, en) => s + en.durationMin * en.rpe, 0);
+    weekTotals[wk] = (weekTotals[wk] || 0) + dayLoad;
+  });
+  const weeks = Object.keys(weekTotals).sort().slice(-12);
+
+  drawChart('chart-carga', 'bar', {
+    labels: weeks.map(w => fmtLabel(w)),
+    datasets: [{ label: 'Carga semanal', data: weeks.map(w => weekTotals[w]), backgroundColor: '#33475B', borderRadius: 4 }]
+  }, { scales: { y: { grid: { color: '#E4E1D8' } }, x: { grid: { display: false } } } });
+
+  const thisWeek = getMonday(todayStr());
+  const bySport = {};
+  Object.keys(state.gym.sportLogs).forEach(d => {
+    if (getMonday(d) !== thisWeek) return;
+    state.gym.sportLogs[d].forEach(en => {
+      bySport[en.sport] = (bySport[en.sport] || { count: 0, load: 0 });
+      bySport[en.sport].count += 1;
+      bySport[en.sport].load += en.durationMin * en.rpe;
+    });
+  });
+  const breakdown = document.getElementById('carga-breakdown');
+  const sports = Object.keys(bySport);
+  if (!sports.length) {
+    breakdown.innerHTML = '<div class="empty">Sin carga de deporte esta semana todavía.</div>';
+  } else {
+    breakdown.innerHTML = sports.map(s => `
+      <div class="entry"><div class="entry-name">${escapeHtml(s)}</div>
+      <div class="entry-cal">${bySport[s].count}x · carga ${bySport[s].load}</div></div>`).join('');
+  }
+}
+
+/* ====================== EVENTOS ====================== */
+function wireEvents() {
+  renderSportsSubtabs();
+  document.getElementById('add-sport-close').onclick = () => {
+    document.getElementById('add-sport-overlay').style.display = 'none';
+  };
+
+  document.querySelectorAll('.accordion-header').forEach(header => {
+    header.onclick = () => {
+      const body = document.getElementById('accordion-' + header.dataset.accordion);
+      const chevron = header.querySelector('.chevron');
+      const open = body.style.display === 'block';
+      body.style.display = open ? 'none' : 'block';
+      if (chevron) chevron.classList.toggle('open', !open);
+    };
+  });
+
+  document.getElementById('show-install-guide-btn').onclick = showInstallGuide;
+  document.getElementById('install-guide-close').onclick = () => {
+    document.getElementById('install-guide-overlay').style.display = 'none';
+  };
+  document.getElementById('logout-btn').onclick = () => supabaseClient.auth.signOut();
+  document.getElementById('prev-day').onclick = () => { selectedDate = addDaysStr(selectedDate, -1); renderAll(); };
+  document.getElementById('next-day').onclick = () => { selectedDate = addDaysStr(selectedDate, 1); renderAll(); };
+  document.getElementById('date-input').onchange = (e) => { selectedDate = e.target.value; renderAll(); };
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.onclick = () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tabsection').forEach(s => s.style.display = 'none');
+      document.getElementById('tab-' + activeTab).style.display = 'block';
+      if (activeTab === 'actividad') { renderGymLog(); renderRoutine(); renderProgress(); }
+      if (activeTab === 'deportes') { renderDeporteDatalist(); renderDeporteLog(); renderCarga(); }
+      updateHeroVisibility();
+    };
+  });
+
+  document.querySelectorAll('#actividad-gimnasio .subtab').forEach(btn => {
+    btn.onclick = () => {
+      activeGymTab = btn.dataset.gymtab;
+      document.querySelectorAll('#actividad-gimnasio .subtab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.gymtabsection').forEach(s => s.style.display = 'none');
+      document.getElementById('gym-' + activeGymTab).style.display = 'block';
+      if (activeGymTab === 'progreso') renderProgress();
+    };
+  });
+  document.querySelectorAll('#actividad-deporte .subtab').forEach(btn => {
+    btn.onclick = () => {
+      const target = btn.dataset.deportetab;
+      document.querySelectorAll('#actividad-deporte .subtab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.deportetabsection').forEach(s => s.style.display = 'none');
+      document.getElementById('deporte-' + target).style.display = 'block';
+      if (target === 'carga') renderCarga();
+      if (target === 'historial') renderDeporteHistorySelect();
+    };
+  });
+
+  document.getElementById('gym-log-list').addEventListener('click', (e) => {
+    const id = e.target.dataset.removeGym;
+    if (id) {
+      state.gym.logs[selectedDate] = (state.gym.logs[selectedDate] || []).filter(en => en.id !== id);
+      persistGym(); renderGymLog(); renderExerciseDatalist();
+    }
+  });
+  document.getElementById('deporte-log-list').addEventListener('click', (e) => {
+    const id = e.target.dataset.removeDeporte;
+    if (id) {
+      state.gym.sportLogs[selectedDate] = (state.gym.sportLogs[selectedDate] || []).filter(en => en.id !== id);
+      persistGym(); renderDeporteLog(); renderDeporteDatalist();
+    }
+  });
+  document.getElementById('deporte-form').onsubmit = (e) => {
+    e.preventDefault();
+    const sport = document.getElementById('deporte-name').value.trim();
+    const duration = document.getElementById('deporte-duration').value;
+    if (!sport || duration === '') return;
+    const customStats = Array.from(document.querySelectorAll('#deporte-stats-container .setrow')).map(row => ({
+      label: row.querySelector('.deporte-stat-label').value.trim(),
+      value: row.querySelector('.deporte-stat-value').value.trim()
+    })).filter(s => s.label && s.value);
+    if (!state.gym.sportLogs[selectedDate]) state.gym.sportLogs[selectedDate] = [];
+    state.gym.sportLogs[selectedDate].push({
+      id: uid(), sport, durationMin: Math.round(Number(duration)) || 0,
+      rpe: Number(document.getElementById('deporte-rpe').value) || 5,
+      note: document.getElementById('deporte-note').value.trim(),
+      customStats,
+      time: new Date().toISOString()
+    });
+    persistGym();
+    e.target.reset();
+    document.getElementById('deporte-rpe').value = '7';
+    document.getElementById('deporte-stats-container').innerHTML = '';
+    renderDeporteLog(); renderDeporteDatalist();
+  };
+
+  addSetRow();
+  document.getElementById('add-set').onclick = addSetRow;
+  document.getElementById('add-deporte-stat').onclick = addDeporteStatRow;
+  document.getElementById('deporte-history-select').addEventListener('change', renderDeporteHistory);
+  document.getElementById('gym-form').onsubmit = (e) => {
+    e.preventDefault();
+    const name = document.getElementById('gym-exercise-name').value.trim();
+    if (!name) return;
+    const rows = document.querySelectorAll('#sets-container .setrow');
+    const sets = [];
+    rows.forEach(row => {
+      const reps = row.querySelector('.set-reps').value;
+      const weight = row.querySelector('.set-weight').value;
+      if (reps !== '' && weight !== '') sets.push({ reps: Math.round(Number(reps)) || 0, weight: Number(weight) || 0 });
+    });
+    if (!sets.length) return;
+    const group = document.getElementById('gym-group').value;
+    const existing = state.gym.exercises.find(ex => ex.name.toLowerCase() === name.toLowerCase());
+    if (!existing) state.gym.exercises.push({ id: uid(), name, group });
+    if (!state.gym.logs[selectedDate]) state.gym.logs[selectedDate] = [];
+    state.gym.logs[selectedDate].push({
+      id: uid(), exerciseName: name, group: existing ? existing.group : group, sets,
+      note: document.getElementById('gym-note').value.trim(), time: new Date().toISOString()
+    });
+    persistGym();
+    e.target.reset();
+    document.getElementById('sets-container').innerHTML = '';
+    addSetRow();
+    renderGymLog(); renderExerciseDatalist();
+  };
+
+  document.getElementById('generate-routine-btn').onclick = generateRoutine;
+  document.getElementById('routine-days-count').addEventListener('input', renderRoutineDayPickers);
+  renderRoutineDayPickers();
+  document.getElementById('progress-exercise').onchange = renderProgress;
+
+}
+function addDeporteStatRow() {
+  const container = document.getElementById('deporte-stats-container');
+  const row = document.createElement('div');
+  row.className = 'setrow';
+  row.innerHTML = `<input type="text" placeholder="ej: tries" class="deporte-stat-label" style="width:110px;">
+    <input type="text" placeholder="ej: 1" class="deporte-stat-value" style="width:80px;">
+    <button type="button" class="del remove-deporte-stat">✕</button>`;
+  row.querySelector('.remove-deporte-stat').onclick = () => row.remove();
+  container.appendChild(row);
+}
+function addSetRow() {
+  const container = document.getElementById('sets-container');
+  const idx = container.children.length + 1;
+  const row = document.createElement('div');
+  row.className = 'setrow';
+  row.innerHTML = `<span>Serie ${idx}</span>
+    <input type="number" min="0" placeholder="reps" class="set-reps">
+    <input type="number" min="0" placeholder="kg" class="set-weight">
+    <button type="button" class="del remove-set">✕</button>`;
+  row.querySelector('.remove-set').onclick = () => { row.remove(); renumberSets(); };
+  container.appendChild(row);
+}
+function renumberSets() {
+  document.querySelectorAll('#sets-container .setrow span').forEach((span, i) => span.textContent = 'Serie ' + (i + 1));
+}
+
+/* ====================== INIT ====================== */
+/* ====================== CLUB / INSIGNIA (búsqueda real en TheSportsDB) ====================== */
+let clubSearchTimer = null;
+function wireClubSearch(inputId, resultsId, onSelect) {
+  const input = document.getElementById(inputId);
+  input.oninput = () => {
+    clearTimeout(clubSearchTimer);
+    const q = input.value.trim();
+    const results = document.getElementById(resultsId);
+    if (q.length < 3) { results.innerHTML = ''; return; }
+    clubSearchTimer = setTimeout(async () => {
+      results.innerHTML = '<div class="hint">Buscando…</div>';
+      const useAsIsRow = `<div class="club-result-row" data-use-as-is="1">
+        <div class="club-result-badge-fallback"></div>
+        <span>Usar "${escapeHtml(q)}" igual (sin logo)</span>
+      </div>`;
+      try {
+        const res = await fetch(NUTRIA_URL + '/.netlify/functions/club-search?q=' + encodeURIComponent(q));
+        const data = await res.json();
+        const teams = data.teams || [];
+        const teamsHtml = teams.map((t, i) => `
+          <div class="club-result-row" data-idx="${i}">
+            ${t.badgeUrl ? `<img src="${t.badgeUrl}" class="club-result-badge">` : '<div class="club-result-badge-fallback"></div>'}
+            <span>${escapeHtml(t.name)}${t.country ? ' <span class="entry-meta">(' + escapeHtml(t.country) + ')</span>' : ''}</span>
+          </div>`).join('');
+        results.innerHTML = (teams.length ? teamsHtml : '<div class="hint">No encontramos ese club en la base de datos.</div>') + useAsIsRow;
+        results.querySelectorAll('[data-idx]').forEach(row => {
+          row.onclick = () => {
+            onSelect(teams[Number(row.dataset.idx)]);
+            results.innerHTML = ''; input.value = '';
+          };
+        });
+        const useAsIsEl = results.querySelector('[data-use-as-is]');
+        if (useAsIsEl) useAsIsEl.onclick = () => {
+          onSelect({ name: q, badgeUrl: null });
+          results.innerHTML = ''; input.value = '';
+        };
+      } catch (e) {
+        results.innerHTML = '<div class="hint">No se pudo buscar.</div>' + useAsIsRow;
+        const useAsIsEl = results.querySelector('[data-use-as-is]');
+        if (useAsIsEl) useAsIsEl.onclick = () => {
+          onSelect({ name: q, badgeUrl: null });
+          results.innerHTML = ''; input.value = '';
+        };
+      }
+    }, 400);
+  };
+}
+/* ====================== GUÍA DE INSTALACIÓN ====================== */
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function detectPlatform() {
+  const ua = navigator.userAgent || '';
+  if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
+  if (/Android/.test(ua)) return 'android';
+  return 'other';
+}
+function showInstallGuide() {
+  const platform = detectPlatform();
+  const content = document.getElementById('install-guide-content');
+  if (platform === 'ios') {
+    content.innerHTML = '1. Tocá el botón de compartir (el cuadradito con la flecha hacia arriba) en la barra de Safari.<br>2. Deslizá y elegí "Agregar a inicio".<br>3. Tocá "Agregar" arriba a la derecha.<br><br>Va a quedar como un ícono más en tu pantalla, y se abre a pantalla completa sin la barra del navegador.';
+  } else if (platform === 'android') {
+    content.innerHTML = '1. Tocá los tres puntitos (⋮) arriba a la derecha en Chrome.<br>2. Elegí "Instalar app" o "Agregar a pantalla de inicio".<br>3. Confirmá.<br><br>Va a quedar como un ícono más en tu celular, y se abre a pantalla completa.';
+  } else {
+    content.innerHTML = 'Abrí esta página desde el navegador de tu celular (Safari en iPhone, Chrome en Android) para poder instalarla como ícono en tu pantalla de inicio.';
+  }
+  document.getElementById('install-guide-overlay').style.display = 'flex';
+}
+
+/* ====================== WIZARD DE BIENVENIDA ====================== */
+
+/* ====================== PERFIL DEPORTIVO ====================== */
+const SPORT_TEMPLATES = {
+  rugby: {
+    label: 'Rugby',
+    hasTrainings: true,
+    hasProfileClub: true,
+    teamSport: true,
+    fieldType: 'grass',
+    positions: ['Pilar', 'Hooker', '2ª línea', 'Ala', 'Octavo', 'Medio scrum', 'Apertura', 'Centro', 'Wing', 'Fullback'],
+    matchStats: [
+      { key: 'puntos', label: 'Puntos', type: 'number' },
+      { key: 'tries', label: 'Tries', type: 'number' },
+      { key: 'conversiones', label: 'Conversiones convertidas', type: 'number' },
+      { key: 'conversionesIntentadas', label: 'Conversiones intentadas', type: 'number' }
+    ]
+  },
+  futbol: {
+    label: 'Fútbol',
+    hasTrainings: true,
+    hasProfileClub: false,
+    teamSport: true,
+    fieldType: 'grass',
+    positions: ['Arquero', 'Defensor', 'Mediocampista', 'Delantero'],
+    matchStats: [
+      { key: 'goles', label: 'Goles', type: 'number' },
+      { key: 'asistencias', label: 'Asistencias', type: 'number' }
+    ]
+  },
+  padel: {
+    label: 'Pádel',
+    hasTrainings: false,
+    hasProfileClub: false,
+    teamSport: false,
+    fieldType: 'synthetic-blue',
+    matchExtraFields: ['club'],
+    matchStats: [
+      { key: 'raqueta', label: 'Raqueta usada', type: 'text' }
+    ]
+  },
+  tenis: {
+    label: 'Tenis',
+    hasTrainings: true,
+    hasProfileClub: false,
+    teamSport: false,
+    fieldType: 'clay',
+    matchExtraFields: ['club'],
+    matchStats: [{ key: 'sets', label: 'Sets ganados', type: 'text' }]
+  },
+  golf: {
+    label: 'Golf',
+    hasTrainings: true,
+    hasProfileClub: false,
+    teamSport: false,
+    fieldType: 'golf',
+    matchExtraFields: ['club'],
+    matchStats: [
+      { key: 'golpes', label: 'Golpes totales', type: 'number' },
+      { key: 'handicap', label: 'Handicap del día', type: 'number' }
+    ]
+  },
+  running: {
+    label: 'Running',
+    hasTrainings: false,
+    hasProfileClub: false,
+    teamSport: false,
+    fieldType: 'track',
+    matchStats: [
+      { key: 'distanciaKm', label: 'Distancia (km)', type: 'number' },
+      { key: 'tiempo', label: 'Tiempo', type: 'text' }
+    ]
+  },
+  basquet: {
+    label: 'Básquet',
+    hasTrainings: true,
+    hasProfileClub: false,
+    teamSport: true,
+    fieldType: 'court',
+    positions: ['Base', 'Escolta', 'Alero', 'Ala-pívot', 'Pívot'],
+    matchStats: [{ key: 'puntos', label: 'Puntos', type: 'number' }]
+  },
+  hockey: {
+    label: 'Hockey',
+    hasTrainings: true,
+    hasProfileClub: true,
+    teamSport: true,
+    fieldType: 'turf',
+    positions: ['Arquera/o', 'Defensa', 'Volante', 'Delantera/o'],
+    matchStats: [{ key: 'goles', label: 'Goles', type: 'number' }]
+  }
+};
+const FIELD_BACKGROUNDS = {
+  grass: "linear-gradient(180deg, rgba(20,24,28,0.45), rgba(20,24,28,0.78)), url('/assets/field-grass.jpg')",
+  'synthetic-blue': 'linear-gradient(160deg, #0B3D5C 0%, #0A2C42 55%, #14181C 100%), repeating-linear-gradient(100deg, rgba(255,255,255,0.05) 0 36px, rgba(255,255,255,0.09) 36px 72px)',
+  clay: 'linear-gradient(160deg, #A6552E 0%, #7A3B1F 55%, #14181C 100%), repeating-linear-gradient(100deg, rgba(255,255,255,0.04) 0 36px, rgba(255,255,255,0.08) 36px 72px)',
+  golf: 'linear-gradient(160deg, #2E7D42 0%, #1F5C33 40%, #123420 70%, #14181C 100%)',
+  track: 'linear-gradient(160deg, #7A2E2E 0%, #591F1F 55%, #14181C 100%), repeating-linear-gradient(100deg, rgba(255,255,255,0.04) 0 36px, rgba(255,255,255,0.08) 36px 72px)',
+  court: 'linear-gradient(160deg, #8A5A30 0%, #603D1E 55%, #14181C 100%)',
+  turf: 'linear-gradient(160deg, #145C33 0%, #0D3D22 55%, #14181C 100%), repeating-linear-gradient(100deg, rgba(255,255,255,0.05) 0 36px, rgba(255,255,255,0.10) 36px 72px)'
+};
+const HERO_TINTS = {
+  grass: 'linear-gradient(160deg, #1B4D2E 0%, #123420 100%)',
+  'synthetic-blue': 'linear-gradient(160deg, #0B3D5C 0%, #0A2C42 100%)',
+  clay: 'linear-gradient(160deg, #A6552E 0%, #7A3B1F 100%)',
+  golf: 'linear-gradient(160deg, #2E7D42 0%, #1F5C33 100%)',
+  track: 'linear-gradient(160deg, #7A2E2E 0%, #591F1F 100%)',
+  court: 'linear-gradient(160deg, #8A5A30 0%, #603D1E 100%)',
+  turf: 'linear-gradient(160deg, #145C33 0%, #0D3D22 100%)'
+};
+let currentSportKey = 'rugby';
+let sportMatchSelectedClub = null;
+let sportProfileSelectedClub = null;
+let sportMyClubSelected = null;
+let sportRivalClubSelected = null;
+let editingMatchId = null;
+let editingTrainingId = null;
+
+function whoopLinkFieldHtml(id) {
+  const pool = (state.integrations && state.integrations.whoopWorkoutPool) || [];
+  if (!pool.length) return '';
+  return `<div class="field" style="margin-top:10px;">
+    <label>Vincular con Whoop (opcional)</label>
+    <select id="${id}">
+      <option value="">Sin vincular</option>
+      ${pool.map((w, i) => `<option value="${i}">${fmtLabel(w.date)} · ${w.durationMin}min · ${w.kcal}kcal${w.strain != null ? ' · strain ' + w.strain : ''}</option>`).join('')}
+    </select>
+  </div>`;
+}
+function getWhoopLinkData(id) {
+  const el = document.getElementById(id);
+  if (!el || el.value === '') return null;
+  const pool = (state.integrations && state.integrations.whoopWorkoutPool) || [];
+  return pool[Number(el.value)] || null;
+}
+
+function sportProfile(key) { return (state.sports.profiles && state.sports.profiles[key]) || {}; }
+function sportMatches(key) { return (state.sports.matches && state.sports.matches[key]) || []; }
+function sportTrainings(key) { return (state.sports.trainings && state.sports.trainings[key]) || []; }
+
+function computeSportStats(key) {
+  const matches = sportMatches(key);
+  const record = { g: 0, e: 0, p: 0 };
+  matches.forEach(m => { if (m.result === 'ganado') record.g++; else if (m.result === 'empatado') record.e++; else if (m.result === 'perdido') record.p++; });
+  const sorted = [...matches].sort((a, b) => b.date.localeCompare(a.date));
+  let streak = 0, streakResult = sorted.length ? sorted[0].result : null;
+  for (const m of sorted) { if (m.result === streakResult) streak++; else break; }
+  const ratings = matches.map(m => Number(m.selfRating)).filter(n => !isNaN(n));
+  const avgRating = ratings.length ? Math.round((ratings.reduce((s, n) => s + n, 0) / ratings.length) * 10) / 10 : null;
+  const statSums = {};
+  const tpl = SPORT_TEMPLATES[key];
+  (tpl.matchStats || []).forEach(st => {
+    if (st.type === 'number') {
+      statSums[st.key] = matches.reduce((s, m) => s + (Number(m.stats && m.stats[st.key]) || 0), 0);
+    }
+  });
+  return { record, streak, streakResult, avgRating, statSums, totalMatches: matches.length };
+}
+
+function renderSportsSubtabs() {
+  const enabled = state.sports.enabledSports || ['rugby', 'futbol', 'padel'];
+  const container = document.getElementById('sports-subtabs');
+  container.innerHTML = enabled.map(key => `<button class="subtab${key === currentSportKey ? ' active' : ''}" data-sportkey="${key}">${SPORT_TEMPLATES[key].label}</button>`).join('')
+    + `<button class="subtab${currentSportKey === 'actividad' ? ' active' : ''}" data-sportkey="actividad">Actividad</button>`
+    + `<button class="subtab" id="add-sport-btn" type="button">+</button>`;
+  container.querySelectorAll('[data-sportkey]').forEach(btn => {
+    btn.onclick = () => {
+      currentSportKey = btn.dataset.sportkey;
+      editingMatchId = null;
+      editingTrainingId = null;
+      container.querySelectorAll('.subtab').forEach(b => b.classList.toggle('active', b === btn));
+      if (currentSportKey === 'actividad') {
+        document.getElementById('sports-content').style.display = 'none';
+        document.getElementById('sports-actividad-content').style.display = 'block';
+      } else {
+        document.getElementById('sports-actividad-content').style.display = 'none';
+        document.getElementById('sports-content').style.display = 'block';
+        renderSportSection();
+      }
+      updateHeroVisibility();
+    };
+  });
+  document.getElementById('add-sport-btn').onclick = openAddSportPicker;
+}
+function openAddSportPicker() {
+  const enabled = state.sports.enabledSports || [];
+  const available = Object.keys(SPORT_TEMPLATES).filter(k => !enabled.includes(k));
+  const list = document.getElementById('add-sport-list');
+  const empty = document.getElementById('add-sport-empty');
+  if (!available.length) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    list.innerHTML = available.map(k => `<button type="button" class="btn secondary" data-add-sport="${k}">${SPORT_TEMPLATES[k].label}</button>`).join('');
+    list.querySelectorAll('[data-add-sport]').forEach(btn => {
+      btn.onclick = () => {
+        const key = btn.dataset.addSport;
+        if (!state.sports.enabledSports) state.sports.enabledSports = [];
+        state.sports.enabledSports.push(key);
+        persistSports();
+        currentSportKey = key;
+        renderSportsSubtabs();
+        document.getElementById('sports-actividad-content').style.display = 'none';
+        document.getElementById('sports-content').style.display = 'block';
+        renderSportSection();
+        updateHeroVisibility();
+        document.getElementById('add-sport-overlay').style.display = 'none';
+      };
+    });
+  }
+  document.getElementById('add-sport-overlay').style.display = 'flex';
+}
+function computeForm(matches) {
+  return [...matches].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5)
+    .map(m => m.result === 'ganado' ? 'G' : m.result === 'perdido' ? 'P' : 'E');
+}
+function updateHeroVisibility() {
+  const onSports = activeTab === 'deportes' && currentSportKey !== 'actividad';
+  document.getElementById('calorie-hero').style.display = onSports ? 'none' : '';
+  document.getElementById('sports-hero').style.display = onSports ? 'block' : 'none';
+  document.getElementById('deportes-backdrop').style.display = onSports ? 'block' : 'none';
+  if (onSports) {
+    applySportsHeroBackground();
+    renderSportsHero();
+  }
+}
+function applySportsHeroBackground() {
+  const tpl = SPORT_TEMPLATES[currentSportKey];
+  const fieldType = (tpl && tpl.fieldType) || 'grass';
+  const customBg = state.sportMedia.sportBackgrounds && state.sportMedia.sportBackgrounds[currentSportKey];
+  const backdrop = document.getElementById('deportes-backdrop');
+  const hero = document.getElementById('sports-hero');
+  hero.style.backgroundImage = HERO_TINTS[fieldType] || HERO_TINTS.grass;
+  if (customBg) {
+    backdrop.style.backgroundImage = `linear-gradient(180deg, rgba(20,24,28,0.55), rgba(20,24,28,0.82)), url('${customBg.image}')`;
+  } else {
+    backdrop.style.backgroundImage = FIELD_BACKGROUNDS[fieldType] || FIELD_BACKGROUNDS.grass;
+  }
+}
+function renderSportsHero() {
+  const tpl = SPORT_TEMPLATES[currentSportKey];
+  const profile = sportProfile(currentSportKey);
+  const stats = computeSportStats(currentSportKey);
+  const matches = sportMatches(currentSportKey);
+  const form = computeForm(matches);
+  const photo = state.sportMedia.sportPhotos && state.sportMedia.sportPhotos[currentSportKey];
+  const content = document.getElementById('sports-hero-content');
+  const formColors = { G: 'rgba(31,111,74,0.6)', P: 'rgba(155,44,59,0.6)', E: 'rgba(184,137,43,0.6)' };
+  const club = tpl.hasProfileClub ? profile.club : null;
+
+  content.innerHTML = `
+    <div style="display:flex; gap:16px; align-items:flex-start;">
+      <div style="width:96px; height:96px; border-radius:18px; overflow:hidden; background:rgba(255,255,255,0.1); flex-shrink:0; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,0.15);">
+        ${photo ? `<img src="${photo.image}" style="width:100%; height:100%; object-fit:cover;">` : `<span style="font-size:10px; color:#B9C0C6; text-align:center; padding:4px;">Sin foto</span>`}
+      </div>
+      <div style="flex:1; padding-top:2px;">
+        <div style="font-family:'Manrope',sans-serif; font-weight:800; font-size:21px; color:var(--bg); line-height:1.1;">${tpl.label}</div>
+        <div style="font-size:12px; color:#C7CDD2; margin-top:4px;">${profile.position ? escapeHtml(profile.position) + ' · ' : ''}${profile.level || 'amateur'}</div>
+        ${club ? `<div style="display:flex; align-items:center; gap:6px; margin-top:6px;">${clubBadgeHtml(club, 20)}<span style="font-size:12px; color:#C7CDD2;">${escapeHtml(club.name)}</span></div>` : ''}
+        <button type="button" class="linkbtn" id="sports-hero-photo-btn" style="margin-top:8px; color:#C7CDD2; font-size:11px;">${photo ? 'Cambiar foto' : 'Subir foto'}</button>
+      </div>
+    </div>
+    <input type="file" accept="image/*" id="sports-hero-photo-input" style="display:none;">
+    ${form.length ? `<div style="margin-top:16px; display:flex; gap:6px;">
+      ${form.map(r => `<div style="width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:800; font-family:'Manrope',sans-serif; background:${formColors[r]}; color:#fff;">${r}</div>`).join('')}
+    </div>` : ''}
+    <div class="hero-breakdown">
+      <div class="hero-breakdown-item"><div class="stat-label">Partidos</div><div class="stat-value">${stats.totalMatches}</div></div>
+      <div class="hero-breakdown-item"><div class="stat-label">Entrenamientos</div><div class="stat-value">${sportTrainings(currentSportKey).length}</div></div>
+      <div class="hero-breakdown-item"><div class="stat-label">Récord</div><div class="stat-value" style="font-size:15px;">${stats.record.g}G-${stats.record.e}E-${stats.record.p}P</div></div>
+    </div>
+    ${matches.length >= 2 ? `<div style="margin-top:16px;"><canvas id="sports-hero-chart" height="110"></canvas></div>` : ''}
+    <div style="margin-top:14px; text-align:right;">
+      ${(state.sportMedia.sportBackgrounds && state.sportMedia.sportBackgrounds[currentSportKey]) ? `<button type="button" class="linkbtn" id="sports-hero-bg-reset" style="color:#C7CDD2; font-size:11px; margin-right:12px;">Restablecer fondo por defecto</button>` : ''}
+      <button type="button" class="linkbtn" id="sports-hero-bg-btn" style="color:#C7CDD2; font-size:11px;">${(state.sportMedia.sportBackgrounds && state.sportMedia.sportBackgrounds[currentSportKey]) ? 'Cambiar fondo de cancha' : 'Subir foto de fondo (cancha/club)'}</button>
+      <input type="file" accept="image/*" id="sports-hero-bg-input" style="display:none;">
+    </div>`;
+
+  document.getElementById('sports-hero-photo-btn').onclick = () => document.getElementById('sports-hero-photo-input').click();
+  document.getElementById('sports-hero-photo-input').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const dataUrl = await compressImageFile(file, 480);
+    if (!state.sportMedia.sportPhotos) state.sportMedia.sportPhotos = {};
+    state.sportMedia.sportPhotos[currentSportKey] = { image: dataUrl, savedAt: new Date().toISOString() };
+    persistSportMedia();
+    renderSportsHero();
+  };
+  document.getElementById('sports-hero-bg-btn').onclick = () => document.getElementById('sports-hero-bg-input').click();
+  const bgResetBtn = document.getElementById('sports-hero-bg-reset');
+  if (bgResetBtn) bgResetBtn.onclick = () => {
+    if (state.sportMedia.sportBackgrounds) delete state.sportMedia.sportBackgrounds[currentSportKey];
+    persistSportMedia();
+    applySportsHeroBackground();
+    renderSportsHero();
+  };
+  document.getElementById('sports-hero-bg-input').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const dataUrl = await compressImageFile(file, 900);
+    if (!state.sportMedia.sportBackgrounds) state.sportMedia.sportBackgrounds = {};
+    state.sportMedia.sportBackgrounds[currentSportKey] = { image: dataUrl, savedAt: new Date().toISOString() };
+    persistSportMedia();
+    applySportsHeroBackground();
+    renderSportsHero();
+  };
+  if (matches.length >= 2) {
+    const sortedAsc = [...matches].sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
+    drawChart('sports-hero-chart', 'bar', {
+      labels: sortedAsc.map(m => fmtLabel(m.date)),
+      datasets: [{ label: 'Autoevaluación', data: sortedAsc.map(m => m.selfRating || 0), backgroundColor: sortedAsc.map(m => m.result === 'ganado' ? 'rgba(31,111,74,0.75)' : m.result === 'perdido' ? 'rgba(155,44,59,0.75)' : 'rgba(184,137,43,0.75)') }]
+    }, { scales: { y: { min: 0, max: 10, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: '#C7CDD2' } }, x: { grid: { display: false }, ticks: { color: '#C7CDD2', font: { size: 9 } } } }, plugins: { legend: { display: false } } });
+  }
+}
+function clubBadgeHtml(club, size) {
+  size = size || 44;
+  if (!club || !club.name) return `<div style="width:${size}px; height:${size}px; border-radius:50%; background:rgba(255,255,255,0.12); flex-shrink:0;"></div>`;
+  if (club.badgeUrl) return `<img src="${club.badgeUrl}" style="width:${size}px; height:${size}px; object-fit:contain; flex-shrink:0;">`;
+  const initials = club.name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 3).toUpperCase();
+  return `<div style="width:${size}px; height:${size}px; border-radius:50%; background:#9AA1A8; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-family:'Manrope',sans-serif; font-size:${Math.round(size * 0.32)}px; flex-shrink:0;">${initials}</div>`;
+}
+let expandedMatchIds = new Set();
+function matchCardHtml(m, tpl) {
+  const expanded = expandedMatchIds.has(m.id);
+  const resultColor = m.result === 'ganado' ? 'var(--accent)' : m.result === 'perdido' ? 'var(--danger)' : 'var(--gold)';
+  let matchupHtml;
+  if (tpl.teamSport) {
+    const isHome = m.isHome !== false;
+    const myClub = tpl.hasProfileClub ? sportProfile(currentSportKey).club : m.myClub;
+    const left = isHome ? myClub : m.rivalClub;
+    const right = isHome ? m.rivalClub : myClub;
+    matchupHtml = `
+      <div style="display:flex; align-items:center; justify-content:center; gap:16px; margin-top:8px;">
+        <div style="text-align:center;">${clubBadgeHtml(left)}<div class="entry-meta" style="margin-top:4px; max-width:80px;">${left ? escapeHtml(left.name) : '—'}</div></div>
+        <div style="text-align:center;">
+          <div style="font-weight:800; font-family:'Manrope',sans-serif; font-size:18px;">${escapeHtml(m.score || '—')}</div>
+          <div style="font-size:10px; color:var(--ink-soft);">VS</div>
+        </div>
+        <div style="text-align:center;">${clubBadgeHtml(right)}<div class="entry-meta" style="margin-top:4px; max-width:80px;">${right ? escapeHtml(right.name) : '—'}</div></div>
+      </div>`;
+  } else {
+    matchupHtml = `<div style="text-align:center; margin-top:6px;">
+      <div class="entry-name">vs ${escapeHtml(m.opponent || '—')}</div>
+      <div style="font-weight:800; font-family:'Manrope',sans-serif; font-size:17px; margin-top:4px;">${escapeHtml(m.score || '—')}</div>
+    </div>`;
+  }
+  return `<div class="entry-expandable match-card">
+    <div class="entry" data-toggle-match="${m.id}" style="cursor:pointer; flex-direction:column; align-items:stretch;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="entry-meta">${fmtLabel(m.date)}</span>
+        <span style="color:${resultColor}; font-weight:800; font-size:11px; text-transform:uppercase; letter-spacing:0.02em;">${m.result}</span>
+        <span class="chevron ${expanded ? 'open' : ''}">›</span>
+      </div>
+      ${matchupHtml}
+    </div>
+    ${expanded ? `<div class="entry-detail" style="flex-direction:column; align-items:stretch; gap:8px; padding-top:0;">
+      <div class="entry-meta">Autoevaluación ${m.selfRating}/10${m.position ? ' · ' + escapeHtml(m.position) : ''}${m.club ? ' · ' + escapeHtml(m.club.name) : ''}</div>
+      ${m.stats && Object.keys(m.stats).length ? `<div class="entry-meta">${Object.entries(m.stats).map(([k, v]) => (tpl.matchStats.find(s => s.key === k) || {}).label + ': ' + v).join(' · ')}</div>` : ''}
+      ${m.whoopData ? `<div class="entry-meta">Whoop: ${m.whoopData.durationMin}min · ${m.whoopData.kcal}kcal${m.whoopData.strain != null ? ' · strain ' + m.whoopData.strain : ''}</div>` : ''}
+      <div style="display:flex; gap:8px;">
+        <button class="linkbtn" data-edit-match="${m.id}">Editar</button>
+        <button class="del" data-remove-match="${m.id}">✕</button>
+      </div>
+    </div>` : ''}
+  </div>`;
+}
+function renderSportSection() {
+  if (currentSportKey === 'actividad') return;
+  const tpl = SPORT_TEMPLATES[currentSportKey];
+  const profile = sportProfile(currentSportKey);
+  const stats = computeSportStats(currentSportKey);
+  const matches = sportMatches(currentSportKey);
+  const container = document.getElementById('sports-content');
+
+  const positionOptions = tpl.positions ? `<option value="">Sin especificar</option>` + tpl.positions.map(p => `<option${profile.position === p ? ' selected' : ''}>${p}</option>`).join('') : null;
+
+  let html = `<div class="panel">
+    <h3>Tu perfil en ${tpl.label}</h3>
+    <div class="form-row" style="margin-top:0;">
+      <div class="field">
+        <label>Nivel</label>
+        <select id="sport-profile-level">
+          <option value="amateur"${profile.level === 'amateur' ? ' selected' : ''}>Amateur</option>
+          <option value="semi-profesional"${profile.level === 'semi-profesional' ? ' selected' : ''}>Semi-profesional</option>
+          <option value="profesional"${profile.level === 'profesional' ? ' selected' : ''}>Profesional</option>
+        </select>
+      </div>
+      ${positionOptions ? `<div class="field"><label>Posición habitual</label><select id="sport-profile-position">${positionOptions}</select></div>` : ''}
+    </div>
+    ${tpl.hasProfileClub ? `<div class="field" style="margin-top:10px;">
+      <label>Club</label>
+      <input type="text" id="sport-profile-club-search" placeholder="Buscá tu club">
+      <div id="sport-profile-club-results" class="club-results"></div>
+      <div class="hint" id="sport-profile-club-current" style="margin-top:6px;">${profile.club ? 'Club actual: ' + escapeHtml(profile.club.name) : ''}</div>
+    </div>` : ''}
+    <button type="button" class="btn secondary" id="sport-profile-save" style="margin-top:12px;">Guardar perfil</button>
+  </div>
+
+  <div class="panel accordion">
+    <div class="accordion-header" data-accordion="sport-stats"><h3>Estadísticas</h3><span class="chevron">›</span></div>
+    <div class="accordion-body" id="accordion-sport-stats" style="display:none;">
+      ${stats.totalMatches ? `
+        <div class="coach-note">
+          Récord: <strong>${stats.record.g}G - ${stats.record.e}E - ${stats.record.p}P</strong> en ${stats.totalMatches} partido${stats.totalMatches === 1 ? '' : 's'}.
+          ${stats.streak >= 2 ? `<br>Racha actual: ${stats.streak} ${stats.streakResult}${stats.streak === 1 ? '' : 's'} seguidos.` : ''}
+          ${stats.avgRating != null ? `<br>Autoevaluación promedio: ${stats.avgRating}/10.` : ''}
+          ${Object.keys(stats.statSums).length ? '<br>' + Object.entries(stats.statSums).map(([k, v]) => {
+            const label = (tpl.matchStats.find(s => s.key === k) || {}).label || k;
+            return `${escapeHtml(label)}: ${v}`;
+          }).join(' · ') : ''}
+        </div>` : `<div class="empty">Todavía no cargaste partidos de ${tpl.label.toLowerCase()}.</div>`}
+    </div>
+  </div>`;
+
+  if (tpl.hasTrainings) {
+    const trainings = sportTrainings(currentSportKey);
+    html += `<div class="panel accordion">
+      <div class="accordion-header" data-accordion="sport-training"><h3>Cargar entrenamiento</h3><span class="chevron ${editingTrainingId ? 'open' : ''}"${editingTrainingId ? '' : ''}>›</span></div>
+      <div class="accordion-body" id="accordion-sport-training" style="display:${editingTrainingId ? 'block' : 'none'};">
+        <div class="form-row" style="margin-top:0;">
+          <div class="field"><label>Fecha</label><input type="date" id="training-date" value="${todayStr()}"></div>
+          <div class="field"><label>RPE (esfuerzo 1-10)</label><input type="number" id="training-rpe" min="1" max="10" value="7"></div>
+          <div class="field"><label>¿Cómo te sentiste?</label>
+            <select id="training-feeling">
+              <option value="muy bien">Muy bien</option>
+              <option value="bien" selected>Bien</option>
+              <option value="regular">Regular</option>
+              <option value="mal">Mal</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:10px;"><label>Foco del entrenamiento</label><input type="text" id="training-focus" placeholder="Ej: scrum y contacto"></div>
+        ${whoopLinkFieldHtml('training-whoop-link')}
+        <button type="button" class="btn secondary" id="training-add-btn" style="margin-top:10px;">${editingTrainingId ? 'Guardar cambios' : 'Agregar entrenamiento'}</button>
+        ${editingTrainingId ? `<button type="button" class="linkbtn" id="training-cancel-edit">Cancelar edición</button>` : ''}
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Entrenamientos recientes</h3>
+      ${trainings.length ? [...trainings].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10).map(t => `
+        <div class="entry">
+          <div>
+            <div class="entry-name">${fmtLabel(t.date)} · RPE ${t.rpe} · ${escapeHtml(t.feeling)}</div>
+            ${t.focus ? `<div class="entry-meta">${escapeHtml(t.focus)}</div>` : ''}
+            ${t.whoopData ? `<div class="entry-meta">Whoop: ${t.whoopData.durationMin}min · ${t.whoopData.kcal}kcal${t.whoopData.strain != null ? ' · strain ' + t.whoopData.strain : ''}</div>` : ''}
+          </div>
+          <div class="entry-right">
+            <button class="linkbtn" data-edit-training="${t.id}">Editar</button>
+            <button class="del" data-remove-training="${t.id}">✕</button>
+          </div>
+        </div>`).join('') : '<div class="empty">Sin entrenamientos cargados todavía.</div>'}
+    </div>`;
+  }
+
+  const extra = tpl.matchExtraFields || [];
+  const needsMyClub = tpl.teamSport && !tpl.hasProfileClub;
+  html += `<div class="panel accordion">
+    <div class="accordion-header" data-accordion="sport-match"><h3>Cargar partido</h3><span class="chevron">›</span></div>
+    <div class="accordion-body" id="accordion-sport-match" style="display:${editingMatchId ? 'block' : 'none'};">
+      <div class="form-row" style="margin-top:0;">
+        <div class="field"><label>Fecha</label><input type="date" id="match-date" value="${todayStr()}"></div>
+        <div class="field"><label>Resultado</label>
+          <select id="match-result">
+            <option value="ganado">Ganado</option>
+            <option value="empatado">Empatado</option>
+            <option value="perdido">Perdido</option>
+          </select>
+        </div>
+        <div class="field"><label>Marcador</label><input type="text" id="match-score" placeholder="Ej: 24-17"></div>
+      </div>
+      ${tpl.teamSport ? `
+        <div class="field" style="margin-top:10px;"><label>Local o visitante</label>
+          <select id="match-home">
+            <option value="local">Jugué de local</option>
+            <option value="visitante">Jugué de visitante</option>
+          </select>
+        </div>
+        ${needsMyClub ? `<div class="field" style="margin-top:10px;">
+          <label>Mi equipo</label>
+          <input type="text" id="match-myclub-search" placeholder="Buscá tu equipo">
+          <div id="match-myclub-results" class="club-results"></div>
+          <div class="hint" id="match-myclub-selected" style="margin-top:6px;"></div>
+        </div>` : ''}
+        <div class="field" style="margin-top:10px;">
+          <label>Rival</label>
+          <input type="text" id="match-rival-search" placeholder="Buscá el club rival">
+          <div id="match-rival-results" class="club-results"></div>
+          <div class="hint" id="match-rival-selected" style="margin-top:6px;"></div>
+        </div>` : `
+        <div class="field" style="margin-top:10px;"><label>Rival</label><input type="text" id="match-opponent" placeholder="Con quién jugaste"></div>`}
+      <div class="form-row" style="margin-top:10px;">
+        <div class="field"><label>Tu autoevaluación (1-10)</label><input type="number" id="match-rating" min="1" max="10" value="7"></div>
+        ${tpl.positions ? `<div class="field"><label>Posición jugada</label><select id="match-position">${positionOptions}</select></div>` : ''}
+      </div>
+      ${extra.includes('club') ? `<div class="field" style="margin-top:10px;">
+        <label>Club / lugar donde jugaste</label>
+        <input type="text" id="match-club-search" placeholder="Buscá el club">
+        <div id="match-club-results" class="club-results"></div>
+        <div class="hint" id="match-club-selected" style="margin-top:6px;"></div>
+      </div>` : ''}
+      ${(tpl.matchStats || []).length ? `<div class="form-row" style="margin-top:10px;">
+        ${tpl.matchStats.map(st => `<div class="field"><label>${escapeHtml(st.label)}</label><input type="${st.type === 'number' ? 'number' : 'text'}" id="match-stat-${st.key}"></div>`).join('')}
+      </div>` : ''}
+      ${whoopLinkFieldHtml('match-whoop-link')}
+      <button type="button" class="btn" id="match-add-btn" style="margin-top:12px;">${editingMatchId ? 'Guardar cambios' : 'Agregar partido'}</button>
+      ${editingMatchId ? `<button type="button" class="linkbtn" id="match-cancel-edit">Cancelar edición</button>` : ''}
+    </div>
+  </div>
+  <div id="match-cards-list">
+    ${matches.length ? [...matches].sort((a, b) => b.date.localeCompare(a.date)).map(m => matchCardHtml(m, tpl)).join('') : '<div class="empty">Todavía no cargaste partidos.</div>'}
+  </div>`;
+
+  container.innerHTML = html;
+  wireSportSectionEvents(tpl);
+}
+
+function wireSportSectionEvents(tpl) {
+  sportMatchSelectedClub = null;
+  sportProfileSelectedClub = null;
+  sportMyClubSelected = null;
+  sportRivalClubSelected = null;
+
+  document.querySelectorAll('#sports-content .accordion-header').forEach(header => {
+    header.onclick = () => {
+      const body = document.getElementById('accordion-' + header.dataset.accordion);
+      const chevron = header.querySelector('.chevron');
+      const open = body.style.display === 'block';
+      body.style.display = open ? 'none' : 'block';
+      if (chevron) chevron.classList.toggle('open', !open);
+    };
+  });
+  document.querySelectorAll('[data-toggle-match]').forEach(el => {
+    el.onclick = (e) => {
+      if (e.target.closest('.del') || e.target.closest('[data-edit-match]')) return;
+      const id = el.dataset.toggleMatch;
+      if (expandedMatchIds.has(id)) expandedMatchIds.delete(id); else expandedMatchIds.add(id);
+      renderSportSection();
+    };
+  });
+
+  if (tpl.hasProfileClub) {
+    wireClubSearch('sport-profile-club-search', 'sport-profile-club-results', (team) => {
+      sportProfileSelectedClub = { name: team.name, badgeUrl: team.badgeUrl };
+      document.getElementById('sport-profile-club-current').textContent = 'Club actual: ' + team.name;
+    });
+  }
+  document.getElementById('sport-profile-save').onclick = () => {
+    if (!state.sports.profiles[currentSportKey]) state.sports.profiles[currentSportKey] = {};
+    const profile = state.sports.profiles[currentSportKey];
+    profile.level = document.getElementById('sport-profile-level').value;
+    if (tpl.positions) profile.position = document.getElementById('sport-profile-position').value;
+    if (tpl.hasProfileClub && sportProfileSelectedClub) profile.club = sportProfileSelectedClub;
+    persistSports();
+    renderSportSection();
+  };
+
+  if (tpl.hasTrainings) {
+    if (editingTrainingId) {
+      const t = sportTrainings(currentSportKey).find(x => x.id === editingTrainingId);
+      if (t) {
+        document.getElementById('training-date').value = t.date;
+        document.getElementById('training-rpe').value = t.rpe || '';
+        document.getElementById('training-feeling').value = t.feeling || 'bien';
+        document.getElementById('training-focus').value = t.focus || '';
+      }
+    }
+    document.getElementById('training-add-btn').onclick = () => {
+      const whoopSel = getWhoopLinkData('training-whoop-link');
+      const trainingData = {
+        date: document.getElementById('training-date').value || todayStr(),
+        rpe: Number(document.getElementById('training-rpe').value) || null,
+        feeling: document.getElementById('training-feeling').value,
+        focus: document.getElementById('training-focus').value.trim()
+      };
+      if (!state.sports.trainings[currentSportKey]) state.sports.trainings[currentSportKey] = [];
+      if (editingTrainingId) {
+        const idx = state.sports.trainings[currentSportKey].findIndex(x => x.id === editingTrainingId);
+        if (idx > -1) {
+          const prev = state.sports.trainings[currentSportKey][idx];
+          trainingData.whoopData = whoopSel || prev.whoopData || null;
+          state.sports.trainings[currentSportKey][idx] = { ...prev, ...trainingData };
+        }
+        editingTrainingId = null;
+      } else {
+        trainingData.id = uid();
+        trainingData.whoopData = whoopSel;
+        state.sports.trainings[currentSportKey].push(trainingData);
+      }
+      persistSports();
+      renderSportSection();
+      if (whoopSel) renderAll();
+    };
+    const trainingCancelBtn = document.getElementById('training-cancel-edit');
+    if (trainingCancelBtn) trainingCancelBtn.onclick = () => { editingTrainingId = null; renderSportSection(); };
+    document.querySelectorAll('[data-edit-training]').forEach(btn => {
+      btn.onclick = () => { editingTrainingId = btn.dataset.editTraining; renderSportSection(); };
+    });
+    document.querySelectorAll('[data-remove-training]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.removeTraining;
+        state.sports.trainings[currentSportKey] = state.sports.trainings[currentSportKey].filter(t => t.id !== id);
+        persistSports();
+        renderSportSection();
+      };
+    });
+  }
+
+  const extra = tpl.matchExtraFields || [];
+  const needsMyClub = tpl.teamSport && !tpl.hasProfileClub;
+  if (extra.includes('club')) {
+    wireClubSearch('match-club-search', 'match-club-results', (team) => {
+      sportMatchSelectedClub = { name: team.name, badgeUrl: team.badgeUrl };
+      document.getElementById('match-club-selected').textContent = 'Elegiste: ' + team.name;
+    });
+  }
+  if (tpl.teamSport) {
+    wireClubSearch('match-rival-search', 'match-rival-results', (team) => {
+      sportRivalClubSelected = { name: team.name, badgeUrl: team.badgeUrl };
+      document.getElementById('match-rival-selected').textContent = 'Rival: ' + team.name;
+    });
+    if (needsMyClub) {
+      wireClubSearch('match-myclub-search', 'match-myclub-results', (team) => {
+        sportMyClubSelected = { name: team.name, badgeUrl: team.badgeUrl };
+        document.getElementById('match-myclub-selected').textContent = 'Mi equipo: ' + team.name;
+      });
+    }
+  }
+  if (editingMatchId) {
+    const m = sportMatches(currentSportKey).find(x => x.id === editingMatchId);
+    if (m) {
+      document.getElementById('match-date').value = m.date;
+      document.getElementById('match-result').value = m.result;
+      document.getElementById('match-score').value = m.score || '';
+      document.getElementById('match-rating').value = m.selfRating || '';
+      if (tpl.positions) document.getElementById('match-position').value = m.position || '';
+      if (tpl.teamSport) {
+        document.getElementById('match-home').value = m.isHome === false ? 'visitante' : 'local';
+        if (m.rivalClub) { sportRivalClubSelected = m.rivalClub; document.getElementById('match-rival-selected').textContent = 'Rival: ' + m.rivalClub.name; }
+        if (needsMyClub && m.myClub) { sportMyClubSelected = m.myClub; document.getElementById('match-myclub-selected').textContent = 'Mi equipo: ' + m.myClub.name; }
+      } else {
+        document.getElementById('match-opponent').value = m.opponent || '';
+      }
+      if (extra.includes('club') && m.club) {
+        sportMatchSelectedClub = m.club;
+        document.getElementById('match-club-selected').textContent = 'Elegiste: ' + m.club.name;
+      }
+      (tpl.matchStats || []).forEach(st => {
+        const el = document.getElementById('match-stat-' + st.key);
+        if (el && m.stats && m.stats[st.key] != null) el.value = m.stats[st.key];
+      });
+    }
+  }
+  document.getElementById('match-add-btn').onclick = () => {
+    const stats = {};
+    (tpl.matchStats || []).forEach(st => {
+      const el = document.getElementById('match-stat-' + st.key);
+      if (!el || el.value === '') return;
+      stats[st.key] = st.type === 'number' ? Number(el.value) : el.value.trim();
+    });
+    const whoopSel = getWhoopLinkData('match-whoop-link');
+    const matchData = {
+      date: document.getElementById('match-date').value || todayStr(),
+      result: document.getElementById('match-result').value,
+      score: document.getElementById('match-score').value.trim(),
+      selfRating: Number(document.getElementById('match-rating').value) || null,
+      stats
+    };
+    if (tpl.positions) matchData.position = document.getElementById('match-position').value;
+    if (tpl.teamSport) {
+      matchData.isHome = document.getElementById('match-home').value !== 'visitante';
+      matchData.opponent = sportRivalClubSelected ? sportRivalClubSelected.name : null;
+    } else {
+      matchData.opponent = document.getElementById('match-opponent').value.trim();
+    }
+    if (extra.includes('club') && sportMatchSelectedClub) matchData.club = sportMatchSelectedClub;
+    if (!state.sports.matches[currentSportKey]) state.sports.matches[currentSportKey] = [];
+    if (editingMatchId) {
+      const idx = state.sports.matches[currentSportKey].findIndex(x => x.id === editingMatchId);
+      if (idx > -1) {
+        const prev = state.sports.matches[currentSportKey][idx];
+        matchData.whoopData = whoopSel || prev.whoopData || null;
+        matchData.club = matchData.club || prev.club || null;
+        matchData.rivalClub = sportRivalClubSelected || prev.rivalClub || null;
+        matchData.myClub = sportMyClubSelected || prev.myClub || null;
+        matchData.opponent = matchData.opponent || prev.opponent || null;
+        state.sports.matches[currentSportKey][idx] = { ...prev, ...matchData };
+      }
+      editingMatchId = null;
+    } else {
+      matchData.id = uid();
+      matchData.whoopData = whoopSel;
+      matchData.rivalClub = sportRivalClubSelected;
+      matchData.myClub = sportMyClubSelected;
+      state.sports.matches[currentSportKey].push(matchData);
+    }
+    persistSports();
+    renderSportSection();
+    if (whoopSel) renderAll();
+  };
+  const matchCancelBtn = document.getElementById('match-cancel-edit');
+  if (matchCancelBtn) matchCancelBtn.onclick = () => { editingMatchId = null; renderSportSection(); };
+  document.querySelectorAll('[data-edit-match]').forEach(btn => {
+    btn.onclick = () => { editingMatchId = btn.dataset.editMatch; expandedMatchIds.add(btn.dataset.editMatch); renderSportSection(); };
+  });
+  document.querySelectorAll('[data-remove-match]').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.removeMatch;
+      state.sports.matches[currentSportKey] = state.sports.matches[currentSportKey].filter(m => m.id !== id);
+      persistSports();
+      renderSportSection();
+    };
+  });
+}
+
+async function init() {
+  wireEvents();
+  document.getElementById('login-google-btn').onclick = async () => {
+    const { error } = await supabaseClient.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+    if (error) document.getElementById('login-error').textContent = error.message;
+  };
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    await startApp();
+  } else {
+    document.getElementById('login-gate').style.display = 'flex';
+  }
+  supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' && document.getElementById('app-wrap').style.display === 'none') {
+      startApp();
+    } else if (event === 'SIGNED_OUT') {
+      document.getElementById('app-wrap').style.display = 'none';
+      document.getElementById('login-gate').style.display = 'flex';
+    }
+  });
+}
+async function startApp() {
+  document.getElementById('login-gate').style.display = 'none';
+  document.getElementById('app-wrap').style.display = '';
+  const { data: { user } } = await supabaseClient.auth.getUser();
+  if (user) {
+    const name = (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || user.email;
+    document.getElementById('user-name-label').textContent = name;
+    document.getElementById('cfg-profile-name').textContent = 'Nombre: ' + name;
+    document.getElementById('cfg-profile-email').textContent = 'Email: ' + (user.email || '—');
+  }
+  document.getElementById('export-backup-btn').onclick = () => {
+    const out = { exportedAt: new Date().toISOString(), app: 'PotencIA ' + APP_VERSION, gym: state.gym, sports: state.sports, sportMedia: state.sportMedia, respaldos: {} };
+    OWNED_DOMAINS.forEach(d => { try { const b = localStorage.getItem('bc_backup_' + d); if (b) out.respaldos[d] = JSON.parse(b); } catch (e) {} });
+    const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'potencia-respaldo-' + todayStr() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  setSaving('Cargando…');
+  await loadAll();
+  appStarted = true;
+  renderSportsSubtabs();
+  setSaving('');
+  renderAll();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+}
+init();
+</script>
+</body>
+</html>

@@ -38,9 +38,12 @@ function argentinaTodayStr() {
   const now = new Date(Date.now() - 3 * 60 * 60 * 1000);
   return now.toISOString().slice(0, 10);
 }
+// Igual que en la app: desde esta fecha el TDEE base es Sedentario y el ejercicio se suma aparte (PotencIA).
+const TDEE_BASE_SINCE = '2026-12-03';
 function tdeeForDay(nutrition, dateStr) {
   const dayEntry = nutrition.days && nutrition.days[dateStr];
   const type = (dayEntry && dayEntry.dayType) || (() => {
+    if (dateStr >= TDEE_BASE_SINCE) return 'sedentario';
     const d = new Date(dateStr + 'T00:00:00Z');
     const dow = d.getUTCDay();
     return (dow === 0 || dow === 6) ? 'activo' : 'sedentario';
@@ -51,13 +54,26 @@ function tdeeForDay(nutrition, dateStr) {
   return s.tdeeSedentario || 2200;
 }
 
-async function whoopEnsureValidToken(gym) {
-  if (!gym.whoop) return null;
-  if (Date.now() < gym.whoop.expiresAt) return gym.whoop.accessToken;
+// Calorías de ejercicio del día: mismo criterio que la app (gym + deporte desde PotencIA,
+// sin sumar encima los registros viejos pasados a mano; por categoría se toma el mayor).
+function burnedForDay(dayData, gym, dateStr) {
+  const sum = arr => arr.reduce((s, x) => s + (Number(x) || 0), 0);
+  const acts = dayData.activities || [];
+  const gymAuto = sum(((gym.logs || {})[dateStr] || []).map(e => e.caloriesBurned));
+  const sportAuto = sum(((gym.sportLogs || {})[dateStr] || []).map(e => e.caloriesBurned));
+  const gymLegacy = sum(acts.filter(a => a.source === 'gimnasio').map(a => a.calories));
+  const sportLegacy = sum(acts.filter(a => a.source === 'deporte').map(a => a.calories));
+  const other = sum(acts.filter(a => a.source !== 'gimnasio' && a.source !== 'deporte').map(a => a.calories));
+  return Math.max(gymAuto, gymLegacy) + Math.max(sportAuto, sportLegacy) + other;
+}
+
+async function whoopEnsureValidToken(integ) {
+  if (!integ.whoop) return null;
+  if (Date.now() < integ.whoop.expiresAt) return integ.whoop.accessToken;
   if (!process.env.WHOOP_CLIENT_SECRET) return null;
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
-    refresh_token: gym.whoop.refreshToken,
+    refresh_token: integ.whoop.refreshToken,
     client_id: WHOOP_CLIENT_ID,
     client_secret: process.env.WHOOP_CLIENT_SECRET,
     scope: 'offline'
@@ -69,12 +85,12 @@ async function whoopEnsureValidToken(gym) {
   });
   if (!res.ok) return null;
   const tokens = await res.json();
-  gym.whoop = {
+  integ.whoop = {
     accessToken: tokens.access_token,
-    refreshToken: tokens.refresh_token || gym.whoop.refreshToken,
+    refreshToken: tokens.refresh_token || integ.whoop.refreshToken,
     expiresAt: Date.now() + (tokens.expires_in || 3600) * 1000 - 60000
   };
-  return gym.whoop.accessToken;
+  return integ.whoop.accessToken;
 }
 
 async function fetchWhoopLatest(path, accessToken) {
@@ -90,13 +106,14 @@ async function fetchWhoopLatest(path, accessToken) {
   }
 }
 
-async function processUser(userId, nutrition, gym) {
-  if (!gym.pushSubscription) return { nutritionChanged: false, gymChanged: false };
+// `integ` = Whoop + suscripción push (bloque 'integrations' de NutrIA). `gym` solo se lee.
+async function processUser(userId, nutrition, gym, integ) {
+  if (!integ.pushSubscription) return { nutritionChanged: false, integChanged: false };
 
   const today = argentinaTodayStr();
   const dayData = (nutrition.days && nutrition.days[today]) || { foods: [], activities: [] };
   const intake = (dayData.foods || []).reduce((s, f) => s + Number(f.calories || 0), 0);
-  const burned = (dayData.activities || []).reduce((s, a) => s + Number(a.calories || 0), 0);
+  const burned = burnedForDay(dayData, gym, today);
   const tdee = tdeeForDay(nutrition, today);
   const balance = tdee + burned - intake;
   const foodsCount = (dayData.foods || []).length;
@@ -108,7 +125,7 @@ async function processUser(userId, nutrition, gym) {
     const dd = nutrition.days && nutrition.days[d];
     if (dd && dd.foods && dd.foods.length) {
       const in_ = dd.foods.reduce((s, f) => s + Number(f.calories || 0), 0);
-      const out_ = (dd.activities || []).reduce((s, a) => s + Number(a.calories || 0), 0);
+      const out_ = burnedForDay(dd, gym, d);
       past7.push(tdeeForDay(nutrition, d) + out_ - in_);
     }
   }
@@ -127,11 +144,11 @@ async function processUser(userId, nutrition, gym) {
   }
 
   let whoopSummary = '';
-  let gymChanged = false;
-  if (gym.whoop) {
-    const token = await whoopEnsureValidToken(gym);
+  let integChanged = false;
+  if (integ.whoop) {
+    const token = await whoopEnsureValidToken(integ);
     if (token) {
-      gymChanged = true;
+      integChanged = true;
       const [recovery, sleep] = await Promise.all([
         fetchWhoopLatest('/recovery', token),
         fetchWhoopLatest('/activity/sleep', token)
@@ -150,9 +167,9 @@ async function processUser(userId, nutrition, gym) {
         }
       }
       if (recoveryScoreToday != null || sleepHrsToday != null) {
-        if (!gym.whoopHistory) gym.whoopHistory = {};
-        gym.whoopHistory[today] = { recoveryScore: recoveryScoreToday, sleepHours: sleepHrsToday };
-        gymChanged = true;
+        if (!integ.whoopHistory) integ.whoopHistory = {};
+        integ.whoopHistory[today] = { recoveryScore: recoveryScoreToday, sleepHours: sleepHrsToday };
+        integChanged = true;
       }
     }
   }
@@ -200,20 +217,20 @@ async function processUser(userId, nutrition, gym) {
   if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
     webpush.setVapidDetails(VAPID_SUBJECT, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
     try {
-      await webpush.sendNotification(gym.pushSubscription, JSON.stringify({
+      await webpush.sendNotification(integ.pushSubscription, JSON.stringify({
         title: 'Tu resumen de hoy',
         body: summaryText,
         url: '/'
       }));
     } catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) {
-        gym.pushSubscription = null;
-        gymChanged = true;
+        integ.pushSubscription = null;
+        integChanged = true;
       }
     }
   }
 
-  return { nutritionChanged: true, gymChanged };
+  return { nutritionChanged: true, integChanged };
 }
 
 exports.handler = async () => {
@@ -221,21 +238,29 @@ exports.handler = async () => {
     return { statusCode: 500, body: 'Faltan SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY en Netlify' };
   }
   try {
-    const [nutritionRows, gymRows] = await Promise.all([sbGetAll('nutrition'), sbGetAll('gym')]);
+    const [nutritionRows, gymRows, integRows] = await Promise.all([sbGetAll('nutrition'), sbGetAll('gym'), sbGetAll('integrations')]);
     const gymByUser = {};
     gymRows.forEach(r => { gymByUser[r.user_id] = r.data; });
+    const integByUser = {};
+    integRows.forEach(r => { integByUser[r.user_id] = r.data; });
+    const INTEGRATION_KEYS = ['whoop', 'pushSubscription', 'whoopVitals', 'whoopImportedIds', 'whoopHistory', 'whoopWorkoutPool', 'whoopDismissedIds'];
 
     let processed = 0;
     for (const row of nutritionRows) {
       const userId = row.user_id;
       const nutrition = row.data;
-      const gym = gymByUser[userId];
-      if (!gym) continue;
+      const gym = gymByUser[userId] || {};
+      // Usuarios que todavía no abrieron la versión nueva de NutrIA: Whoop/push siguen dentro de gym.
+      let integ = integByUser[userId];
+      if (!integ) {
+        integ = { migratedFromGym: true };
+        INTEGRATION_KEYS.forEach(k => { if (gym[k] != null) integ[k] = gym[k]; });
+      }
 
-      const { nutritionChanged, gymChanged } = await processUser(userId, nutrition, gym);
+      const { nutritionChanged, integChanged } = await processUser(userId, nutrition, gym, integ);
       if (nutritionChanged) await sbPut(userId, 'nutrition', nutrition);
-      if (gymChanged) await sbPut(userId, 'gym', gym);
-      if (nutritionChanged || gymChanged) processed++;
+      if (integChanged) await sbPut(userId, 'integrations', integ);
+      if (nutritionChanged || integChanged) processed++;
     }
 
     return { statusCode: 200, body: 'ok, usuarios procesados: ' + processed };
