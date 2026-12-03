@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PotencIA</title>
-<meta name="theme-color" content="#F1F0EC">
+<meta name="theme-color" content="#0A0D10">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PotencIA">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
@@ -18,20 +18,24 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
   :root {
-    --bg: #F1F0EC;
-    --card: #FFFFFF;
-    --card-border: #E4E1D8;
-    --ink: #14181C;
-    --ink-soft: #6B7178;
-    --line: #E4E1D8;
-    --accent: #1F6F4A;
-    --accent-soft: #E1EEE6;
-    --gold: #B8892B;
-    --gold-soft: #F3E9D4;
-    --danger: #9B2C3B;
-    --danger-soft: #F1DEE1;
-    --slate: #33475B;
-    --slate-soft: #E4E9EE;
+    /* Estilo A — oscuro atlético */
+    --bg: #0A0D10;
+    --card: #12171C;
+    --card-2: #182027;
+    --card-border: #1F272E;
+    --ink: #EEF1F3;
+    --ink-soft: #8A949C;
+    --line: #1F272E;
+    --accent: #3EE08F;
+    --accent-ink: #04140B;
+    --accent-soft: rgba(62,224,143,0.12);
+    --gold: #E0B252;
+    --gold-soft: rgba(224,178,82,0.14);
+    --danger: #FF6B7A;
+    --danger-soft: rgba(255,107,122,0.14);
+    --slate: #26313B;
+    --slate-soft: rgba(138,148,156,0.10);
+    color-scheme: dark;
     --radius: 20px;
     --radius-sm: 10px;
   }
@@ -216,7 +220,42 @@
   .summary-date { font-weight: 700; font-size: 13px; }
   .summary-text { font-size: 13px; color: var(--ink-soft); margin-top: 3px; line-height: 1.5; }
   #calorie-hero .hero-number { font-size: 34px; line-height: 1.15; letter-spacing: -0.5px; }
+
+  /* ===== Estilo A: ajustes sobre la base clara heredada ===== */
+  body { -webkit-font-smoothing: antialiased; }
+  .header, .panel, .subtabs, .match-card, .modal-card { box-shadow: none; }
+  .header { background: transparent; border: none; padding: 6px 2px; }
+  .hero { background: var(--card); border: 1px solid var(--card-border); box-shadow: none; color: var(--ink); }
+  .stat-value, .hero-goals strong { color: var(--ink); }
+  .hero-breakdown { border-top-color: var(--card-border); }
+  .hero-breakdown-item:not(:last-child) { border-right-color: var(--card-border); }
+  #tab-actividad .panel, #tab-deportes .panel, #tab-config .panel { border-left: 1px solid var(--card-border); background: var(--card); }
+  .tabs { background: rgba(10,13,16,0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--card-border); box-shadow: none; grid-template-columns: repeat(3, 1fr); }
+  .tab-label { font-size: 10px; }
+  .tab.active { color: var(--accent); background: var(--accent-soft); }
+  .subtabs { background: var(--card); }
+  .subtab.active { color: var(--accent-ink); background: var(--accent); }
+  .btn { color: var(--accent-ink); font-weight: 800; }
+  .btn:hover { background: #5BEBA3; }
+  .btn.secondary { background: var(--card-2); color: var(--ink); border-color: var(--card-border); }
+  .btn.secondary:hover { background: #202A33; }
+  .btn.slate { background: var(--card-2); color: var(--ink); border: 1px solid var(--card-border); }
+  .btn.slate:hover { background: #202A33; }
+  .field input, .field select, .setrow input, .dateinput, .datebtn { background: var(--card-2); color: var(--ink); border-color: var(--card-border); }
+  .field input:focus, .field select:focus { background: var(--card-2); border-color: var(--accent); }
+  .field input::placeholder { color: #5B656D; }
+  .coach-note { background: var(--card-2); color: #C4CBD0; border: 1px solid var(--card-border); }
+  .routine-ex-last { color: var(--accent); }
+  .video-link { color: var(--ink-soft); }
+  .macro-protein { color: var(--accent); } .macro-carbs { color: var(--gold); } .macro-fat { color: var(--danger); }
+  .error-box { color: #FFB3BB; }
+  .avg-badge { color: var(--gold); }
+  .modal-overlay { background: rgba(0,0,0,0.7); }
+  .modal-card { border: 1px solid var(--card-border); }
+  .club-result-row:hover { background: var(--card-2); }
+
 </style>
+<link rel="stylesheet" href="/entreno.css?v=2">
 </head>
 <body>
 <div id="login-gate" style="position:fixed; inset:0; z-index:200; background:var(--bg); display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center;">
@@ -253,22 +292,7 @@
     </div>
   </div>
 
-  <div class="hero" id="calorie-hero">
-    <div class="hero-label" id="hero-date"></div>
-    <div class="hero-number" id="hero-number"></div>
-    <div class="hero-sub" id="hero-sub"></div>
-    <div class="hero-sub" id="streak-badge" style="color:#F0C060; font-weight:700; margin-top:4px;"></div>
-    <div class="hero-breakdown">
-      <div class="hero-breakdown-item"><div class="stat-label">Series</div><div class="stat-value" id="stat-sets"></div></div>
-      <div class="hero-breakdown-item"><div class="stat-label">Volumen</div><div class="stat-value" id="stat-volume"></div></div>
-      <div class="hero-breakdown-item"><div class="stat-label">Deporte</div><div class="stat-value" id="stat-deporte"></div></div>
-    </div>
-    <div class="hero-goals">
-      <span>Esta semana <strong id="stat-week-sessions"></strong></span>
-      <span class="hero-goals-sep">·</span>
-      <span>Carga deportiva <strong id="stat-week-load"></strong></span>
-    </div>
-  </div>
+  <div class="hero" id="calorie-hero"><div id="home-hero"></div></div>
 
   <div class="hero" id="sports-hero" style="display:none;">
     <div id="sports-hero-content"></div>
@@ -293,8 +317,8 @@
   <section id="tab-actividad" class="tabsection">
     <div id="actividad-gimnasio" class="actividadtabsection">
       <div class="subtabs">
-        <button class="subtab active" data-gymtab="registrar">Registrar</button>
-        <button class="subtab" data-gymtab="rutina">Rutina semanal</button>
+        <button class="subtab active" data-gymtab="registrar">Hoy</button>
+        <button class="subtab" data-gymtab="rutina">Rutina</button>
         <button class="subtab" data-gymtab="progreso">Progreso</button>
       </div>
 
@@ -303,11 +327,16 @@
           <h3 id="gym-log-title">Entrenamiento</h3>
           <div id="gym-log-list"></div>
           <div id="gym-day-total"></div>
+          <details id="manual-log" style="margin-top:14px;">
+          <summary class="linkbtn" style="cursor:pointer; list-style:none;">+ Cargar un ejercicio a mano</summary>
           <form id="gym-form" style="margin-top:14px;">
             <div class="form-row" style="margin-top:0;">
               <div class="field grow">
                 <label>Ejercicio</label>
-                <input type="text" id="gym-exercise-name" list="exercise-list" placeholder="Ej: sentadilla">
+                <div style="display:flex; gap:8px;">
+                  <input type="text" id="gym-exercise-name" list="exercise-list" placeholder="Ej: sentadilla" style="flex:1; min-width:0;">
+                  <button type="button" class="btn secondary" id="gym-pick-ex" style="padding:9px 12px;">Buscar</button>
+                </div>
                 <datalist id="exercise-list"></datalist>
               </div>
               <div class="field">
@@ -326,13 +355,15 @@
             </div>
             <button type="submit" class="btn" style="margin-top:12px;">Guardar ejercicio</button>
           </form>
+          </details>
         </div>
       </div>
 
       <div id="gym-rutina" class="gymtabsection" style="display:none;">
-        <div class="panel">
+        <div id="routine-content"></div>
+        <div class="panel" style="margin-top:6px;">
           <div class="routine-header">
-            <h3 style="margin:0;">Armar rutina de la semana</h3>
+            <h3 style="margin:0;">Generar rutina de la semana</h3>
           </div>
           <div class="form-row" style="margin-top:0;">
             <div class="field small"><label>Días por semana</label><input type="number" id="routine-days-count" min="1" max="7" value="4"></div>
@@ -341,11 +372,22 @@
           <div id="routine-day-pickers" style="margin-top:14px;"></div>
           <button class="btn slate" id="generate-routine-btn" style="margin-top:14px;">Generar rutina con esta configuración</button>
           <div class="error-box" id="routine-error"></div>
-          <div id="routine-content"></div>
         </div>
       </div>
 
       <div id="gym-progreso" class="gymtabsection" style="display:none;">
+        <div class="panel">
+          <h3>Músculos trabajados esta semana</h3>
+          <div id="muscle-map"></div>
+        </div>
+        <div class="panel">
+          <h3>Constancia</h3>
+          <div id="training-calendar"></div>
+        </div>
+        <div class="panel">
+          <h3>Récords</h3>
+          <div id="records-list"></div>
+        </div>
         <div class="panel">
           <h3>Progreso por ejercicio</h3>
           <div class="field grow" style="margin-bottom:14px;">
@@ -1044,7 +1086,14 @@ function drawChart(canvasId, type, data, extraOptions) {
   if (charts[canvasId]) charts[canvasId].destroy();
   charts[canvasId] = new Chart(ctx, {
     type, data,
-    options: Object.assign({ responsive: true, plugins: { legend: { display: type === 'line' } } }, extraOptions || {})
+    options: Object.assign({
+      responsive: true,
+      plugins: { legend: { display: type === 'line', labels: { color: '#8A949C' } } },
+      scales: type === 'doughnut' || type === 'radar' ? undefined : {
+        x: { ticks: { color: '#8A949C' }, grid: { color: 'rgba(255,255,255,0.04)' } },
+        y: { ticks: { color: '#8A949C' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+      }
+    }, extraOptions || {})
   });
 }
 
@@ -1112,7 +1161,7 @@ function renderGymLog() {
   const entries = state.gym.logs[selectedDate] || [];
   const list = document.getElementById('gym-log-list');
   if (!entries.length) {
-    list.innerHTML = '<div class="empty">Arrancá cargando el primer ejercicio de hoy.</div>';
+    list.innerHTML = '<div class="empty">Todavía no hay nada registrado este día.</div>';
     document.getElementById('gym-day-total').innerHTML = '';
     return;
   }
@@ -1123,8 +1172,8 @@ function renderGymLog() {
     return `
     <div class="entry-expandable">
       <div class="entry" data-toggle-gym="${en.id}" style="cursor:pointer;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="chevron ${expanded ? 'open' : ''}">›</span>
+        <div style="display:flex; align-items:center; gap:10px;">
+          ${typeof thumbHtml === 'function' ? thumbHtml(en.exerciseName) : ''}
           <div>
             <div class="entry-name">${escapeHtml(en.exerciseName)} <span class="entry-meta">(${escapeHtml(en.group)})</span>${pr ? ' <span style="color:var(--gold); font-weight:800; font-size:12px;">¡PR!</span>' : ''}</div>
             <div class="entry-meta">${en.sets.length} serie${en.sets.length === 1 ? '' : 's'} · mejor ${bestSet.reps}x${bestSet.weight}kg</div>
@@ -1138,12 +1187,13 @@ function renderGymLog() {
         <div class="entry-meta">${en.sets.map(s => `${s.reps}x${s.weight}kg`).join(' · ')}</div>
         ${en.note ? `<div class="entry-meta">${escapeHtml(en.note)}</div>` : ''}
         <div class="entry-meta">
-          <a href="${ytSearchUrl(en.exerciseName)}" target="_blank" rel="noopener" class="video-link">Ver técnica</a>
+          <button type="button" class="linkbtn" data-howto="${escapeHtml(en.exerciseName)}">Cómo se hace</button>
           ${en.caloriesBurned != null ? ` · ≈${en.caloriesBurned} kcal quemadas` : ' · estimando kcal…'}
         </div>
       </div>` : ''}
     </div>`;
   }).join('');
+  list.querySelectorAll('[data-howto]').forEach(b => { b.onclick = (e) => { e.stopPropagation(); openHowTo(b.dataset.howto); }; });
   list.querySelectorAll('[data-toggle-gym]').forEach(el => {
     el.onclick = (e) => {
       if (e.target.closest('.del')) return;
@@ -1155,51 +1205,19 @@ function renderGymLog() {
 
   const total = gymDayTotalCalories();
   const totalBox = document.getElementById('gym-day-total');
-  if (total != null) {
-    totalBox.innerHTML = `
-      <div class="coach-note" style="margin-top:12px;">
-        Total estimado de la sesión: <strong>≈${total} kcal</strong>
-        <div class="hint" style="margin-top:4px;">NutrIA lo suma solo a tu balance del día.</div>
-      </div>`;
-  } else {
-    totalBox.innerHTML = '';
-  }
+  const daySets = entries.reduce((n, en) => n + en.sets.length, 0);
+  const dayVol = entries.reduce((n, en) => n + en.sets.reduce((a, st) => a + (Number(st.reps) || 0) * (Number(st.weight) || 0), 0), 0);
+  totalBox.innerHTML = `
+    <div class="day-stats">
+      <div><span>Series</span><b>${daySets}</b></div>
+      <div><span>Volumen</span><b>${dayVol >= 1000 ? (Math.round(dayVol / 100) / 10) + ' t' : dayVol + ' kg'}</b></div>
+      <div><span>Calorías</span><b>${total != null ? '≈' + total : '…'}</b></div>
+    </div>
+    <div class="hint" style="margin-top:6px;">Las calorías pasan solas a NutrIA.</div>`;
 
   entries.forEach(en => {
     if (en.caloriesBurned == null) estimateGymEntryCalories(selectedDate, en.id);
   });
-}
-function renderRoutine() {
-  const container = document.getElementById('routine-content');
-  const r = state.gym.currentRoutine;
-  if (!r) {
-    container.innerHTML = '<div class="empty">Todavía no generaste una rutina. Tocá el botón para armar la de esta semana según tu historial.</div>';
-    return;
-  }
-  container.innerHTML = `
-    <div class="routine-split">${escapeHtml(r.splitName)}</div>
-    ${r.coachNote ? `<div class="coach-note">${escapeHtml(r.coachNote)}</div>` : ''}
-    ${r.days.map(d => `
-      <div class="routine-day">
-        <div class="routine-day-head">
-          <div class="routine-day-name">${escapeHtml(d.day)}</div>
-          <div class="routine-day-focus">${escapeHtml(d.focus)}</div>
-        </div>
-        ${d.exercises.map(ex => {
-          const last = lastSessionFor(ex.name);
-          const suggestion = suggestNextWeight(ex.name, ex.reps);
-          return `<div class="routine-ex">
-            <div>
-              <div class="routine-ex-name">${escapeHtml(ex.name)}</div>
-              ${last && last.best ? `<div class="routine-ex-last">Última vez: ${last.best.reps}x${last.best.weight}kg (${fmtLabel(last.date)})</div>` : ''}
-              ${suggestion ? `<div class="routine-ex-suggestion">Sugerido: ${escapeHtml(suggestion.message)}</div>` : ''}
-              <a href="${ytSearchUrl(ex.name)}" target="_blank" rel="noopener" class="video-link">Ver técnica</a>
-            </div>
-            <div class="routine-ex-meta">${ex.sets}x${ex.reps}</div>
-          </div>`;
-        }).join('')}
-      </div>`).join('')}
-  `;
 }
 function renderProgress() {
   const exercise = document.getElementById('progress-exercise').value;
@@ -1228,53 +1246,22 @@ function renderProgress() {
   drawChart('chart-progress-weight', 'line', {
     labels: points.map(p => p.label),
     datasets: [
-      { label: 'Peso máx (kg)', data: points.map(p => p.maxWeight), borderColor: '#1F6F4A', backgroundColor: '#1F6F4A', pointRadius: 3 },
-      { label: '1RM estimado (kg)', data: points.map(p => p.est1rm), borderColor: '#33475B', borderDash: [4,4], pointRadius: 0 }
+      { label: 'Peso máx (kg)', data: points.map(p => p.maxWeight), borderColor: '#3EE08F', backgroundColor: '#3EE08F', pointRadius: 3 },
+      { label: '1RM estimado (kg)', data: points.map(p => p.est1rm), borderColor: '#E0B252', borderDash: [4,4], pointRadius: 0 }
     ]
   }, { scales: { y: { grid: { color: '#E4E1D8' } }, x: { grid: { display: false } } } });
 
   drawChart('chart-progress-volume', 'bar', {
     labels: points.map(p => p.label),
-    datasets: [{ label: 'Volumen', data: points.map(p => p.volume), backgroundColor: '#1F6F4A', borderRadius: 4 }]
+    datasets: [{ label: 'Volumen', data: points.map(p => p.volume), backgroundColor: '#3EE08F', borderRadius: 4 }]
   }, { scales: { y: { grid: { color: '#E4E1D8' } }, x: { grid: { display: false } } } });
 }
 
 /* ====================== RENDER: CONFIG ====================== */
 
 function renderHero() {
-  document.getElementById('hero-date').textContent = fmtFull(selectedDate);
   document.getElementById('date-input').value = selectedDate;
-  const entries = state.gym.logs[selectedDate] || [];
-  const sportEntries = state.gym.sportLogs[selectedDate] || [];
-  const sets = entries.reduce((s, en) => s + en.sets.length, 0);
-  const volume = entries.reduce((s, en) => s + en.sets.reduce((a, st) => a + (Number(st.reps) || 0) * (Number(st.weight) || 0), 0), 0);
-  const sportMin = sportEntries.reduce((s, en) => s + (Number(en.durationMin) || 0), 0);
-  const heroNum = document.getElementById('hero-number');
-  if (entries.length || sportEntries.length) {
-    const parts = [];
-    if (entries.length) parts.push(entries.length + (entries.length === 1 ? ' ejercicio' : ' ejercicios'));
-    if (sportEntries.length) parts.push(sportEntries.length + (sportEntries.length === 1 ? ' deporte' : ' deportes'));
-    heroNum.textContent = parts.join(' · ');
-  } else {
-    heroNum.textContent = 'Día libre';
-  }
-  const kcal = [...entries, ...sportEntries].reduce((s, en) => s + (Number(en.caloriesBurned) || 0), 0);
-  document.getElementById('hero-sub').textContent = kcal
-    ? `≈${kcal} kcal quemadas — NutrIA las suma solo a tu balance`
-    : (entries.length || sportEntries.length ? 'Estimando calorías…' : 'Registrá tu entrenamiento y NutrIA lo suma solo');
-  document.getElementById('streak-badge').textContent = dayHadPR(selectedDate) ? '🏆 Récord personal hoy' : '';
-  document.getElementById('stat-sets').textContent = sets;
-  document.getElementById('stat-volume').textContent = volume >= 1000 ? (Math.round(volume / 100) / 10) + ' t' : volume + ' kg';
-  document.getElementById('stat-deporte').textContent = sportMin + ' min';
-  const monday = getMonday(selectedDate);
-  let sessions = 0, load = 0;
-  for (let k = 0; k < 7; k++) {
-    const d = addDaysStr(monday, k);
-    if ((state.gym.logs[d] || []).length) sessions++;
-    (state.gym.sportLogs[d] || []).forEach(en => { load += (Number(en.durationMin) || 0) * (Number(en.rpe) || 0); });
-  }
-  document.getElementById('stat-week-sessions').textContent = sessions + (sessions === 1 ? ' sesión' : ' sesiones');
-  document.getElementById('stat-week-load').textContent = load;
+  if (typeof renderHomeHero === 'function') renderHomeHero();
 }
 
 /* ====================== RENDER GENERAL ====================== */
@@ -1283,6 +1270,7 @@ function renderAll() {
   renderExerciseDatalist();
   renderGymLog();
   renderRoutine();
+  renderProgressExtras();
   renderProgress();
   renderDeporteDatalist();
   renderDeporteLog();
@@ -1376,7 +1364,8 @@ async function generateRoutine() {
   const minutesPerSession = Math.max(15, Number(document.getElementById('routine-minutes').value) || 60);
 
   try {
-    const parsed = await callAiFunction({ action: 'rutina', plan, recentSummary, previousSplits, goalPhrase, minutesPerSession });
+    const exerciseNames = (typeof EXDB !== 'undefined' && EXDB) ? EXDB.exercises.filter(e => e.es && ['strength', 'powerlifting'].includes(e.cat)).map(e => e.es) : [];
+    const parsed = await callAiFunction({ action: 'rutina', plan, recentSummary, previousSplits, goalPhrase, minutesPerSession, exerciseNames });
     if (!parsed.days || !parsed.days.length) throw new Error('formato inválido');
     applyNewRoutine({ splitName: parsed.splitName || plan.map(p => p.focus).join(' / '), days: parsed.days, coachNote: parsed.coachNote || '' });
   } catch (err) {
@@ -1533,7 +1522,7 @@ function renderCarga() {
 
   drawChart('chart-carga', 'bar', {
     labels: weeks.map(w => fmtLabel(w)),
-    datasets: [{ label: 'Carga semanal', data: weeks.map(w => weekTotals[w]), backgroundColor: '#33475B', borderRadius: 4 }]
+    datasets: [{ label: 'Carga semanal', data: weeks.map(w => weekTotals[w]), backgroundColor: '#E0B252', borderRadius: 4 }]
   }, { scales: { y: { grid: { color: '#E4E1D8' } }, x: { grid: { display: false } } } });
 
   const thisWeek = getMonday(todayStr());
@@ -1601,7 +1590,8 @@ function wireEvents() {
       document.querySelectorAll('#actividad-gimnasio .subtab').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.gymtabsection').forEach(s => s.style.display = 'none');
       document.getElementById('gym-' + activeGymTab).style.display = 'block';
-      if (activeGymTab === 'progreso') renderProgress();
+      if (activeGymTab === 'progreso') { renderProgress(); renderProgressExtras(); }
+      if (activeGymTab === 'rutina') renderRoutine();
     };
   });
   document.querySelectorAll('#actividad-deporte .subtab').forEach(btn => {
@@ -1655,6 +1645,13 @@ function wireEvents() {
 
   addSetRow();
   document.getElementById('add-set').onclick = addSetRow;
+  document.getElementById('gym-pick-ex').onclick = () => openExercisePicker(ex => {
+    if (!ex) return;
+    const name = exName(ex);
+    setExMeta(name, { dbId: ex.id });
+    document.getElementById('gym-exercise-name').value = name;
+    document.getElementById('gym-group').value = groupForMuscles(ex.m);
+  }, document.getElementById('gym-exercise-name').value);
   document.getElementById('add-deporte-stat').onclick = addDeporteStatRow;
   document.getElementById('deporte-history-select').addEventListener('change', renderDeporteHistory);
   document.getElementById('gym-form').onsubmit = (e) => {
@@ -2098,7 +2095,7 @@ function renderSportsHero() {
     const sortedAsc = [...matches].sort((a, b) => a.date.localeCompare(b.date)).slice(-8);
     drawChart('sports-hero-chart', 'bar', {
       labels: sortedAsc.map(m => fmtLabel(m.date)),
-      datasets: [{ label: 'Autoevaluación', data: sortedAsc.map(m => m.selfRating || 0), backgroundColor: sortedAsc.map(m => m.result === 'ganado' ? 'rgba(31,111,74,0.75)' : m.result === 'perdido' ? 'rgba(155,44,59,0.75)' : 'rgba(184,137,43,0.75)') }]
+      datasets: [{ label: 'Autoevaluación', data: sortedAsc.map(m => m.selfRating || 0), backgroundColor: sortedAsc.map(m => m.result === 'ganado' ? 'rgba(62,224,143,0.8)' : m.result === 'perdido' ? 'rgba(255,107,122,0.8)' : 'rgba(224,178,82,0.8)') }]
     }, { scales: { y: { min: 0, max: 10, grid: { color: 'rgba(255,255,255,0.08)' }, ticks: { color: '#C7CDD2' } }, x: { grid: { display: false }, ticks: { color: '#C7CDD2', font: { size: 9 } } } }, plugins: { legend: { display: false } } });
   }
 }
@@ -2553,5 +2550,6 @@ async function startApp() {
 }
 init();
 </script>
+<script src="/entreno.js?v=2"></script>
 </body>
 </html>
