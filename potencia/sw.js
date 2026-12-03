@@ -1,8 +1,11 @@
-const CACHE_NAME = 'potencia-shell-v1';
+const CACHE_NAME = 'potencia-shell-v2';
 const SHELL_FILES = [
   '/',
   '/index.html',
   '/manifest.json',
+  '/entreno.css?v=1',
+  '/entreno.js?v=1',
+  '/ejercicios.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-512-maskable.png',

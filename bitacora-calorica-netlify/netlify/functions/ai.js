@@ -141,7 +141,18 @@ exports.handler = async (event) => {
       + 'Los últimos entrenamientos registrados fueron: ' + (payload.recentSummary || 'sin datos') + '. '
       + 'Los splits de semanas anteriores fueron: ' + (payload.previousSplits || 'ninguna') + '; para dar variedad, evitá repetir los mismos ejercicios exactos de esas semanas cuando el foco lo permita. '
       + 'La persona está en un objetivo calórico de ' + (payload.goalPhrase || 'mantenimiento') + ', considerá eso en el coachNote (recuperación, intensidad). '
+      + (Array.isArray(payload.exerciseNames) && payload.exerciseNames.length
+        ? 'Para los nombres de los ejercicios usá, siempre que puedas, EXACTAMENTE uno de esta lista (así la app muestra la foto de cómo se hace): ' + payload.exerciseNames.slice(0, 250).join('; ') + '. '
+        : '')
       + 'Respondé SOLO el JSON.';
+    messages = [{ role: 'user', content: prompt }];
+  } else if (payload.action === 'tecnica') {
+    // PotencIA: técnica de un ejercicio en español, en pasos cortos para leer entre series
+    const steps = (Array.isArray(payload.instructions) ? payload.instructions : []).slice(0, 12).join(' ');
+    const prompt = 'Sos un entrenador de fuerza argentino. Ejercicio: "' + String(payload.name || '').slice(0, 120) + '". '
+      + (steps ? 'Instrucciones originales en inglés: ' + steps.slice(0, 2500) + ' ' : '')
+      + 'Escribí la técnica en español rioplatense, en 4 a 6 pasos muy cortos (máximo 14 palabras cada uno) para leer en el gimnasio entre series: posición inicial, movimiento, respiración y el error más común a evitar. '
+      + 'Respondé en JSON puro (sin texto adicional, sin backticks, sin markdown): {"es": "nombre del ejercicio en español", "cues": ["paso 1", "paso 2"]}. Respondé SOLO el JSON.';
     messages = [{ role: 'user', content: prompt }];
   } else if (payload.action === 'nutria') {
     const preamble = 'Sos un coach personal de nutrición y entrenamiento, cercano y directo, que le habla de vos a un usuario argentino. '
