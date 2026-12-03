@@ -255,7 +255,7 @@
   .club-result-row:hover { background: var(--card-2); }
 
 </style>
-<link rel="stylesheet" href="/entreno.css?v=1">
+<link rel="stylesheet" href="/entreno.css?v=2">
 </head>
 <body>
 <div id="login-gate" style="position:fixed; inset:0; z-index:200; background:var(--bg); display:none; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:24px; text-align:center;">
@@ -292,22 +292,7 @@
     </div>
   </div>
 
-  <div class="hero" id="calorie-hero">
-    <div class="hero-label" id="hero-date"></div>
-    <div class="hero-number" id="hero-number"></div>
-    <div class="hero-sub" id="hero-sub"></div>
-    <div class="hero-sub" id="streak-badge" style="color:#F0C060; font-weight:700; margin-top:4px;"></div>
-    <div class="hero-breakdown">
-      <div class="hero-breakdown-item"><div class="stat-label">Series</div><div class="stat-value" id="stat-sets"></div></div>
-      <div class="hero-breakdown-item"><div class="stat-label">Volumen</div><div class="stat-value" id="stat-volume"></div></div>
-      <div class="hero-breakdown-item"><div class="stat-label">Deporte</div><div class="stat-value" id="stat-deporte"></div></div>
-    </div>
-    <div class="hero-goals">
-      <span>Esta semana <strong id="stat-week-sessions"></strong></span>
-      <span class="hero-goals-sep">·</span>
-      <span>Carga deportiva <strong id="stat-week-load"></strong></span>
-    </div>
-  </div>
+  <div class="hero" id="calorie-hero"><div id="home-hero"></div></div>
 
   <div class="hero" id="sports-hero" style="display:none;">
     <div id="sports-hero-content"></div>
@@ -338,7 +323,6 @@
       </div>
 
       <div id="gym-registrar" class="gymtabsection">
-        <div id="gym-today"></div>
         <div class="panel">
           <h3 id="gym-log-title">Entrenamiento</h3>
           <div id="gym-log-list"></div>
@@ -1221,15 +1205,15 @@ function renderGymLog() {
 
   const total = gymDayTotalCalories();
   const totalBox = document.getElementById('gym-day-total');
-  if (total != null) {
-    totalBox.innerHTML = `
-      <div class="coach-note" style="margin-top:12px;">
-        Total estimado de la sesión: <strong>≈${total} kcal</strong>
-        <div class="hint" style="margin-top:4px;">NutrIA lo suma solo a tu balance del día.</div>
-      </div>`;
-  } else {
-    totalBox.innerHTML = '';
-  }
+  const daySets = entries.reduce((n, en) => n + en.sets.length, 0);
+  const dayVol = entries.reduce((n, en) => n + en.sets.reduce((a, st) => a + (Number(st.reps) || 0) * (Number(st.weight) || 0), 0), 0);
+  totalBox.innerHTML = `
+    <div class="day-stats">
+      <div><span>Series</span><b>${daySets}</b></div>
+      <div><span>Volumen</span><b>${dayVol >= 1000 ? (Math.round(dayVol / 100) / 10) + ' t' : dayVol + ' kg'}</b></div>
+      <div><span>Calorías</span><b>${total != null ? '≈' + total : '…'}</b></div>
+    </div>
+    <div class="hint" style="margin-top:6px;">Las calorías pasan solas a NutrIA.</div>`;
 
   entries.forEach(en => {
     if (en.caloriesBurned == null) estimateGymEntryCalories(selectedDate, en.id);
@@ -1276,45 +1260,13 @@ function renderProgress() {
 /* ====================== RENDER: CONFIG ====================== */
 
 function renderHero() {
-  document.getElementById('hero-date').textContent = fmtFull(selectedDate);
   document.getElementById('date-input').value = selectedDate;
-  const entries = state.gym.logs[selectedDate] || [];
-  const sportEntries = state.gym.sportLogs[selectedDate] || [];
-  const sets = entries.reduce((s, en) => s + en.sets.length, 0);
-  const volume = entries.reduce((s, en) => s + en.sets.reduce((a, st) => a + (Number(st.reps) || 0) * (Number(st.weight) || 0), 0), 0);
-  const sportMin = sportEntries.reduce((s, en) => s + (Number(en.durationMin) || 0), 0);
-  const heroNum = document.getElementById('hero-number');
-  if (entries.length || sportEntries.length) {
-    const parts = [];
-    if (entries.length) parts.push(entries.length + (entries.length === 1 ? ' ejercicio' : ' ejercicios'));
-    if (sportEntries.length) parts.push(sportEntries.length + (sportEntries.length === 1 ? ' deporte' : ' deportes'));
-    heroNum.textContent = parts.join(' · ');
-  } else {
-    heroNum.textContent = 'Día libre';
-  }
-  const kcal = [...entries, ...sportEntries].reduce((s, en) => s + (Number(en.caloriesBurned) || 0), 0);
-  document.getElementById('hero-sub').textContent = kcal
-    ? `≈${kcal} kcal quemadas — NutrIA las suma solo a tu balance`
-    : (entries.length || sportEntries.length ? 'Estimando calorías…' : 'Registrá tu entrenamiento y NutrIA lo suma solo');
-  document.getElementById('streak-badge').textContent = dayHadPR(selectedDate) ? '🏆 Récord personal hoy' : '';
-  document.getElementById('stat-sets').textContent = sets;
-  document.getElementById('stat-volume').textContent = volume >= 1000 ? (Math.round(volume / 100) / 10) + ' t' : volume + ' kg';
-  document.getElementById('stat-deporte').textContent = sportMin + ' min';
-  const monday = getMonday(selectedDate);
-  let sessions = 0, load = 0;
-  for (let k = 0; k < 7; k++) {
-    const d = addDaysStr(monday, k);
-    if ((state.gym.logs[d] || []).length) sessions++;
-    (state.gym.sportLogs[d] || []).forEach(en => { load += (Number(en.durationMin) || 0) * (Number(en.rpe) || 0); });
-  }
-  document.getElementById('stat-week-sessions').textContent = sessions + (sessions === 1 ? ' sesión' : ' sesiones');
-  document.getElementById('stat-week-load').textContent = load;
+  if (typeof renderHomeHero === 'function') renderHomeHero();
 }
 
 /* ====================== RENDER GENERAL ====================== */
 function renderAll() {
   renderHero();
-  renderTodayCard();
   renderExerciseDatalist();
   renderGymLog();
   renderRoutine();
@@ -2598,6 +2550,6 @@ async function startApp() {
 }
 init();
 </script>
-<script src="/entreno.js?v=1"></script>
+<script src="/entreno.js?v=2"></script>
 </body>
 </html>

@@ -179,3 +179,31 @@ button.chip { cursor: pointer; font-family: inherit; }
 .pr-val span { font-size: 10px; color: var(--ink-soft); font-weight: 700; }
 .pr-new { font-size: 10px; font-weight: 800; background: var(--gold); color: #1A1204; padding: 2px 6px; border-radius: 6px; margin-left: 6px; vertical-align: 1px; }
 .pr-share { background: none; border: 1px solid var(--card-border); color: var(--ink-soft); border-radius: 10px; width: 34px; height: 34px; cursor: pointer; font-size: 15px; }
+
+/* ---------- Tarjeta principal: semana + qué hacer hoy + highlights ---------- */
+#calorie-hero { padding: 18px; }
+.wk-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wk-day { background: none; border: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--ink-soft); font-family: inherit; cursor: pointer; }
+.wk-day i { width: 100%; max-width: 38px; aspect-ratio: 1; border-radius: 11px; background: var(--card-2); display: block; }
+.wk-day i.g { background: var(--accent); }
+.wk-day i.s { background: var(--gold); }
+.wk-day i.gs { background: linear-gradient(135deg, var(--accent) 50%, var(--gold) 50%); }
+.wk-day i.today { outline: 2px solid var(--ink); outline-offset: 2px; }
+.wk-day i.sel:not(.today) { outline: 1.5px dashed var(--ink-soft); outline-offset: 2px; }
+.wk-line { font-size: 13px; color: var(--ink-soft); margin-top: 14px; }
+.wk-line b { color: var(--ink); font-weight: 800; }
+.wk-bar { height: 5px; background: var(--card-2); border-radius: 3px; margin-top: 8px; overflow: hidden; }
+.wk-bar div { height: 100%; background: var(--accent); border-radius: 3px; }
+.home-now { border-top: 1px solid var(--card-border); margin-top: 16px; padding-top: 16px; }
+.hl-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; border-top: 1px solid var(--card-border); padding-top: 12px; }
+.hl-row div { text-align: center; }
+.hl-row span { display: block; font-size: 10px; color: var(--ink-soft); font-weight: 700; }
+.hl-row b { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.hl-row b.gold { color: var(--gold); }
+.hl-row b.up { color: var(--accent); }
+.hl-row b.down { color: var(--danger); }
+.hl-cap { font-size: 10px; color: #5B656D; text-align: center; margin-top: 4px; }
+.day-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.day-stats div { background: var(--card-2); border-radius: 12px; padding: 10px; }
+.day-stats span { display: block; font-size: 11px; color: var(--ink-soft); font-weight: 700; }
+.day-stats b { font-size: 17px; font-weight: 800; }

@@ -654,38 +654,97 @@ function startRoutineDay(i) {
 function estMinutes(exercises) {
   return Math.round(exercises.reduce((s, e) => s + (Number(e.sets) || 3) * (0.75 + restFor(e.name) / 60), 0) + 5);
 }
-function renderTodayCard() {
-  const box = document.getElementById('gym-today');
+// Highlights de los últimos 30 días (chiquitos, al pie de la tarjeta principal)
+function highlights30() {
+  const today = todayStr(), from = addDaysStr(today, -30), from60 = addDaysStr(today, -60);
+  let sessions = 0, volume = 0;
+  const bestNow = {}, bestBefore = {};
+  Object.keys(state.gym.logs || {}).forEach(d => {
+    const entries = state.gym.logs[d] || [];
+    if (!entries.length || d > today) return;
+    if (d > from) sessions++;
+    entries.forEach(en => en.sets.forEach(st => {
+      const e1 = (Number(st.weight) || 0) * (1 + (Number(st.reps) || 0) / 30);
+      const k = en.exerciseName.toLowerCase();
+      if (d > from) { volume += (Number(st.reps) || 0) * (Number(st.weight) || 0); bestNow[k] = Math.max(bestNow[k] || 0, e1); }
+      else if (d > from60) bestBefore[k] = Math.max(bestBefore[k] || 0, e1);
+    }));
+  });
+  const prs = computeRecords().filter(r => r.date > from && r.prev).length;
+  // fuerza: cambio promedio del 1RM estimado en ejercicios hechos en ambos períodos
+  const common = Object.keys(bestNow).filter(k => bestBefore[k] > 0 && bestNow[k] > 0);
+  const strength = common.length ? Math.round(common.reduce((a, k) => a + (bestNow[k] / bestBefore[k] - 1), 0) / common.length * 100) : null;
+  return { sessions, volume, prs, strength };
+}
+function renderHomeHero() {
+  const box = document.getElementById('home-hero');
   if (!box) return;
+  const today = todayStr();
+  const map = trainingDaysMap();
+  const monday = getMonday(selectedDate);
+  const labels = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  let gymDays = 0;
+  const strip = labels.map((l, k) => {
+    const d = addDaysStr(monday, k), v = map[d] || '';
+    if (v.includes('g')) gymDays++;
+    const cls = v.includes('g') && v.includes('s') ? 'gs' : v.includes('g') ? 'g' : v.includes('s') ? 's' : '';
+    return `<button class="wk-day" data-day="${d}"><i class="${cls}${d === today ? ' today' : ''}${d === selectedDate ? ' sel' : ''}"></i>${l}</button>`;
+  }).join('');
+  const r = state.gym.currentRoutine;
+  const target = r && r.days ? r.days.length : 0;
+  const streak = weeklyStreak(map);
+  const weekLine = target
+    ? `<b>${gymDays} de ${target}</b> sesiones esta semana`
+    : `<b>${gymDays}</b> ${gymDays === 1 ? 'sesión' : 'sesiones'} esta semana`;
+  const progressBar = target ? `<div class="wk-bar"><div style="width:${Math.min(100, Math.round(gymDays / target * 100))}%"></div></div>` : '';
+
+  // qué hacer ahora
+  let now = '';
   if (WO && WO.view !== 'summary') {
     const it = WO.plan[WO.idx];
-    box.innerHTML = `<div class="today-card"><div class="today-kicker">En curso</div>
+    now = `<div class="today-kicker">En curso</div>
       <div class="today-title">${escapeHtml(WO.label)}</div>
       <div class="today-sub">${it ? 'Vas por: ' + escapeHtml(it.name) : 'Sin ejercicios todavía'} · ${fmtSec((Date.now() - WO.startedAt) / 1000)}</div>
       <div class="today-actions" style="margin-top:14px;"><button class="btn big" id="today-resume">Volver al entrenamiento</button>
-      <button class="btn secondary big" id="today-discard">Terminar</button></div></div>`;
-    document.getElementById('today-resume').onclick = openWorkoutUI;
-    document.getElementById('today-discard').onclick = () => { WO.view = 'summary'; WO.endedAt = Date.now(); finishWorkoutData(); saveWO(); openWorkoutUI(); };
-    return;
-  }
-  const r = state.gym.currentRoutine;
-  const i = routineNextIndex();
-  const trainedToday = (state.gym.logs[todayStr()] || []).length > 0;
-  if (i >= 0) {
-    const day = r.days[i];
-    box.innerHTML = `<div class="today-card"><div class="today-kicker">${trainedToday ? 'Ya entrenaste hoy · próximo' : 'Te toca hoy'}</div>
-      <div class="today-title">${escapeHtml(day.focus)}</div>
-      <div class="today-sub">${escapeHtml(day.day)} · ${day.exercises.length} ejercicios · ~${estMinutes(day.exercises)} min</div>
-      <div class="today-thumbs">${day.exercises.map(e => thumbHtml(e.name)).join('')}</div>
-      <div class="today-actions"><button class="btn big" id="today-start">Empezar</button><button class="btn secondary big" id="today-free">Libre</button></div></div>`;
-    document.getElementById('today-start').onclick = () => startRoutineDay(i);
+      <button class="btn secondary big" id="today-discard">Terminar</button></div>`;
   } else {
-    box.innerHTML = `<div class="today-card"><div class="today-kicker">Hoy</div><div class="today-title">Entrenamiento libre</div>
-      <div class="today-sub">Elegí los ejercicios sobre la marcha, o generá tu rutina semanal en "Rutina".</div>
-      <div class="today-actions" style="margin-top:14px;"><button class="btn big" id="today-free">Empezar libre</button></div></div>`;
+    const i = routineNextIndex();
+    const trainedToday = (state.gym.logs[today] || []).length > 0;
+    if (i >= 0) {
+      const day = r.days[i];
+      now = `<div class="today-kicker">${trainedToday ? 'Ya entrenaste hoy · próximo' : 'Te toca hoy'}</div>
+        <div class="today-title">${escapeHtml(day.focus)}</div>
+        <div class="today-sub">${escapeHtml(day.day)} · ${day.exercises.length} ejercicios · ~${estMinutes(day.exercises)} min</div>
+        <div class="today-thumbs">${day.exercises.map(e => thumbHtml(e.name)).join('')}</div>
+        <div class="today-actions"><button class="btn big" id="today-start">Empezar</button><button class="btn secondary big" id="today-free">Libre</button></div>`;
+    } else {
+      now = `<div class="today-kicker">Hoy</div><div class="today-title">Entrenamiento libre</div>
+        <div class="today-sub">Elegí los ejercicios sobre la marcha, o generá tu rutina en "Rutina".</div>
+        <div class="today-actions" style="margin-top:14px;"><button class="btn big" id="today-free">Empezar libre</button></div>`;
+    }
   }
-  document.getElementById('today-free').onclick = () => startWorkout([], 'Entrenamiento libre');
+  const h = highlights30();
+  const vol = h.volume >= 1000 ? (Math.round(h.volume / 100) / 10) + ' t' : Math.round(h.volume) + ' kg';
+  box.innerHTML = `
+    <div class="wk-strip">${strip}</div>
+    <div class="wk-line">${weekLine}${streak ? ` · racha <b>${streak} ${streak === 1 ? 'semana' : 'semanas'}</b>` : ''}</div>
+    ${progressBar}
+    <div class="home-now">${now}</div>
+    <div class="hl-row" title="Últimos 30 días">
+      <div><span>Sesiones</span><b>${h.sessions}</b></div>
+      <div><span>Récords</span><b class="gold">${h.prs}</b></div>
+      <div><span>Volumen</span><b>${vol}</b></div>
+      <div><span>Fuerza</span><b class="${h.strength > 0 ? 'up' : h.strength < 0 ? 'down' : ''}">${h.strength == null ? '—' : (h.strength > 0 ? '+' : '') + h.strength + '%'}</b></div>
+    </div>
+    <div class="hl-cap">Últimos 30 días</div>`;
+  const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+  on('today-resume', openWorkoutUI);
+  on('today-discard', () => { WO.view = 'summary'; WO.endedAt = Date.now(); finishWorkoutData(); saveWO(); openWorkoutUI(); });
+  on('today-start', () => startRoutineDay(routineNextIndex()));
+  on('today-free', () => startWorkout([], 'Entrenamiento libre'));
+  box.querySelectorAll('.wk-day').forEach(b => { b.onclick = () => { selectedDate = b.dataset.day; renderAll(); }; });
 }
+function renderTodayCard() { renderHomeHero(); }
 let rcardsScrollBound = false;
 function renderRoutine() {
   const container = document.getElementById('routine-content');
@@ -805,6 +864,15 @@ function trainingDaysMap() {
   ['trainings', 'matches'].forEach(k => Object.values((state.sports && state.sports[k]) || {}).forEach(arr => (arr || []).forEach(x => { if (x && x.date) map[x.date] = (map[x.date] || '') + 's'; })));
   return map;
 }
+function daysInWeekOf(map, mon) { let n = 0; for (let j = 0; j < 7; j++) if (map[addDaysStr(mon, j)]) n++; return n; }
+// racha semanal: semanas seguidas con 2+ días entrenados (la actual cuenta si ya llegó a 2)
+function weeklyStreak(map) {
+  let streak = 0, mon = getMonday(todayStr());
+  if (daysInWeekOf(map, mon) >= 2) streak++;
+  mon = addDaysStr(mon, -7);
+  while (daysInWeekOf(map, mon) >= 2) { streak++; mon = addDaysStr(mon, -7); }
+  return streak;
+}
 function renderCalendar() {
   const box = document.getElementById('training-calendar');
   if (!box) return;
@@ -819,13 +887,8 @@ function renderCalendar() {
     const cls = d > today ? 'fut' : (v.includes('g') && v.includes('s') ? 'gs' : v.includes('g') ? 'g' : v.includes('s') ? 's' : '');
     cells += `<i class="${cls}${d === today ? ' today' : ''}" title="${d}"></i>`;
   }
-  // racha semanal: semanas seguidas con 2+ días entrenados (la actual cuenta si ya llegó a 2)
-  const daysInWeek = (mon) => { let n = 0; for (let j = 0; j < 7; j++) if (map[addDaysStr(mon, j)]) n++; return n; };
-  let streak = 0, mon = getMonday(today);
-  if (daysInWeek(mon) >= 2) streak++;
-  mon = addDaysStr(mon, -7);
-  while (daysInWeek(mon) >= 2) { streak++; mon = addDaysStr(mon, -7); }
-  const thisWeek = daysInWeek(getMonday(today));
+  const streak = weeklyStreak(map);
+  const thisWeek = daysInWeekOf(map, getMonday(today));
   const last30 = Object.keys(map).filter(d => d > addDaysStr(today, -30) && d <= today).length;
   box.innerHTML = `<div class="streak-row">
       <div class="streak-cell"><span>Racha</span><b>${streak} ${streak === 1 ? 'semana' : 'semanas'}</b></div>
@@ -875,7 +938,7 @@ function renderProgressExtras() { renderMuscleMap(); renderCalendar(); renderRec
 restoreWO();
 loadExDb().then(() => {
   if (typeof appStarted !== 'undefined' && appStarted) {
-    renderTodayCard(); renderRoutine(); renderProgressExtras(); renderGymLog();
+    renderHomeHero(); renderRoutine(); renderProgressExtras(); renderGymLog();
     if (WO && document.getElementById('wo')) renderWorkout();
   }
 });
