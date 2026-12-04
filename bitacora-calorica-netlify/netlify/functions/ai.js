@@ -92,6 +92,8 @@ exports.handler = async (event) => {
     return { statusCode: 429, headers, body: JSON.stringify({ error: `Llegaste al límite diario ${label} (${limit}/día). Probá de nuevo mañana.` }) };
   }
 
+  let maxTokens = 800;
+
   let messages;
   if (payload.action === 'foto') {
     if (!payload.image) return { statusCode: 400, headers, body: JSON.stringify({ error: 'Falta la imagen' }) };
@@ -154,6 +156,30 @@ exports.handler = async (event) => {
       + 'Escribí la técnica en español rioplatense, en 4 a 6 pasos muy cortos (máximo 14 palabras cada uno) para leer en el gimnasio entre series: posición inicial, movimiento, respiración y el error más común a evitar. '
       + 'Respondé en JSON puro (sin texto adicional, sin backticks, sin markdown): {"es": "nombre del ejercicio en español", "cues": ["paso 1", "paso 2"]}. Respondé SOLO el JSON.';
     messages = [{ role: 'user', content: prompt }];
+  } else if (payload.action === 'coach') {
+    // PotencIA: coach de gimnasio que responde dudas y puede proponer cambios a la rutina
+    const names = Array.isArray(payload.exerciseNames) ? payload.exerciseNames.slice(0, 250).join('; ') : '';
+    const preamble = 'Sos el coach de fuerza de PotencIA: cercano, directo, de vos, para un usuario argentino que juega rugby, fútbol y pádel. '
+      + 'Datos reales del usuario: ' + String(payload.context || 'sin datos').slice(0, 6000) + ' '
+      + 'Rutina actual en JSON (los índices de días y ejercicios empiezan en 0): ' + JSON.stringify(payload.routine || null).slice(0, 5000) + '. '
+      + 'Basate en estos datos, no inventes números. Ante dolor o lesión, sugerí precaución y consultar a un profesional si es persistente o fuerte. '
+      + 'Si el usuario pide modificar la rutina (o claramente le conviene y lo pide), devolvé los cambios en "changes" usando SOLO estas operaciones, con índices de la rutina ORIGINAL: '
+      + '{"op":"update","day":D,"index":I,"name":"...","sets":N,"reps":"8-10"} (solo los campos que cambian), '
+      + '{"op":"add","day":D,"exercise":{"name":"...","sets":N,"reps":"..."},"position":I opcional}, {"op":"remove","day":D,"index":I}, '
+      + '{"op":"focus","day":D,"focus":"..."}, {"op":"replaceDay","day":D,"focus":"...","exercises":[...]}, {"op":"addDay","dayName":"Día N","focus":"...","exercises":[...]}, {"op":"removeDay","day":D}, '
+      + '{"op":"setRoutine","splitName":"...","days":[{"day":"Día 1","focus":"...","exercises":[{"name":"...","sets":N,"reps":"..."}]}]} (solo para armar una rutina nueva completa). '
+      + (names ? 'Para nombres de ejercicios usá, siempre que puedas, EXACTAMENTE uno de esta lista (así la app muestra la foto): ' + names + '. ' : '')
+      + 'Si no hay cambios, "changes" es []. En "changeSummary" listá cada cambio en una frase corta (ej: "Día 2: press militar → press con mancuernas"). '
+      + 'No apliques cambios que no te pidieron.';
+    const history = Array.isArray(payload.history) ? payload.history.slice(-10) : [];
+    messages = [
+      { role: 'user', content: preamble },
+      { role: 'assistant', content: 'Dale, te leo.' },
+      ...history.map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: String(h.content || '').slice(0, 1500) })),
+      { role: 'user', content: String(payload.question || '').slice(0, 1500)
+        + '\n\nRespondé breve (2-5 oraciones, sin relleno). Respondé en JSON puro (sin texto adicional, sin backticks, sin markdown): {"answer": "tu respuesta", "changes": [], "changeSummary": []}. Respondé SOLO el JSON.' }
+    ];
+    maxTokens = 1800;
   } else if (payload.action === 'nutria') {
     const preamble = 'Sos un coach personal de nutrición y entrenamiento, cercano y directo, que le habla de vos a un usuario argentino. '
       + 'Datos reales de su progreso (alimentación, gimnasio y deporte): ' + (payload.context || 'sin datos') + '. '
@@ -178,7 +204,7 @@ exports.handler = async (event) => {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01'
       },
-      body: JSON.stringify({ model: MODEL, max_tokens: 800, messages })
+      body: JSON.stringify({ model: MODEL, max_tokens: maxTokens, messages })
     });
     if (!response.ok) {
       const errText = await response.text();

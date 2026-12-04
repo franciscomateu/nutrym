@@ -140,6 +140,33 @@ function groupForMuscles(m) {
     calves: 'Piernas', adductors: 'Piernas', abductors: 'Piernas', neck: 'Otro' };
   return g[(m || [])[0]] || 'Otro';
 }
+// Calorías estimadas de un ejercicio (MET × peso × tiempo, incluyendo descansos)
+function estimateExKcal(name, sets) {
+  const ex = matchExercise(name);
+  let met = 5;
+  if (ex) {
+    if (ex.cat === 'cardio' || ex.cat === 'plyometrics') met = 8;
+    else if (ex.m.includes('abdominals')) met = 3.8;
+    else if (ex.mech === 'compound') met = (ex.eq === 'barbell' || ex.m.some(m => ['quadriceps', 'glutes', 'hamstrings'].includes(m))) ? 6 : 5;
+    else met = 3.5;
+  }
+  const kg = (typeof lastLoggedWeight === 'function' && lastLoggedWeight()) || 80;
+  const secs = (Number(sets) || 3) * (45 + restFor(name, ex));
+  return Math.round(met * kg * secs / 3600);
+}
+function musclesText(name) {
+  const ex = matchExercise(name);
+  return ex ? ex.m.map(muscleEs).join(' · ') : '';
+}
+// Figura chica (frente + espalda) con los músculos del ejercicio marcados
+function miniBodySvg(ex, h) {
+  if (!ex) return '';
+  const t = {};
+  ex.s.forEach(m => { t[m] = 4; });
+  ex.m.forEach(m => { t[m] = 12; });
+  const one = (list) => `<svg viewBox="0 0 120 235" style="height:${h || 70}px;width:auto">${mmSilhouette()}${mmShapes(list, t)}</svg>`;
+  return `<div class="mini-body">${one(MM_FRONT)}${one(MM_BACK)}</div>`;
+}
 function thumbHtml(name, cls) {
   const ex = matchExercise(name);
   const src = exImg(ex, 0);
@@ -201,6 +228,7 @@ function openWorkoutUI() {
   let el = document.getElementById('wo');
   if (!el) { el = document.createElement('div'); el.id = 'wo'; el.className = 'wo'; document.body.appendChild(el); }
   document.body.style.overflow = 'hidden';
+  const mini = document.getElementById('wo-mini'); if (mini) mini.remove();
   renderWorkout();
   clearInterval(woTicker);
   woTicker = setInterval(tickWorkout, 250);
@@ -210,6 +238,7 @@ function closeWorkoutUI() {
   const el = document.getElementById('wo'); if (el) el.remove();
   document.body.style.overflow = '';
   keepAwake(false);
+  renderMiniBar();
 }
 function curItem() { return WO.plan[WO.idx]; }
 function curEx() { const it = curItem(); return it && it.dbId ? EXDB_BY_ID[it.dbId] : null; }
@@ -255,22 +284,25 @@ function logSet(weight, reps) {
     WO.prs = WO.prs.filter(p => p.name !== it.name).concat([{ name: it.name, weight, reps }]);
     celebratePR(it.name, weight, reps);
   }
+  if (typeof checkAchievements === 'function') checkAchievements({ set: { name: it.name, weight, reps } });
 }
 function afterSet() {
   const it = curItem();
   const finishedEx = setsDone(WO.idx) >= it.sets;
   const lastEx = WO.idx >= WO.plan.length - 1;
-  if (finishedEx && lastEx) { WO.view = 'summary'; WO.endedAt = Date.now(); finishWorkoutData(); }
+  if (finishedEx && lastEx) { WO.view = 'done'; WO.rest = null; restAlertCancel(); }
   else {
     const secs = restFor(it.name, curEx());
     WO.rest = { endsAt: Date.now() + secs * 1000, total: secs, nextIdx: finishedEx ? WO.idx + 1 : WO.idx };
     woRestCued = {};
+    restAlertSchedule(WO.rest, finishedEx ? WO.plan[WO.idx + 1].name : it.name);
     WO.view = 'rest';
   }
   saveWO(); renderWorkout();
 }
 function endRest() {
   if (!WO.rest) return;
+  restAlertCancel();
   WO.idx = WO.rest.nextIdx; WO.rest = null; WO.view = 'set';
   saveWO(); renderWorkout();
 }
@@ -279,6 +311,7 @@ function adjustRest(delta) {
   const it = curItem();
   WO.rest.endsAt += delta * 1000;
   WO.rest.total = Math.max(15, WO.rest.total + delta);
+  restAlertSchedule(WO.rest, WO.rest.nextIdx === WO.idx ? it.name : WO.plan[WO.rest.nextIdx].name);
   // queda guardado como descanso de este ejercicio para la próxima
   setExMeta(it.name, { restSec: Math.max(15, Math.min(600, restFor(it.name, curEx()) + delta)) });
   woRestCued = {};
@@ -331,6 +364,7 @@ function renderWorkout() {
       <button class="wo-x" id="wo-close" aria-label="Salir">✕</button>
       <div class="wo-prog">${prog || '<span></span>'}</div>
       <div class="wo-clock" id="wo-clock">${fmtSec((Date.now() - WO.startedAt) / 1000)}</div>
+      <button class="wo-x" id="wo-coach" aria-label="Coach IA" style="font-size:12px; font-weight:800; color:var(--accent);">IA</button>
     </div>`;
 
   if (WO.view === 'empty') {
@@ -340,6 +374,19 @@ function renderWorkout() {
     bindWO(); return;
   }
   if (WO.view === 'summary') { renderSummary(el, top); return; }
+  if (WO.view === 'done') {
+    const st = workoutStats();
+    el.innerHTML = top + `<div class="wo-sum">
+      <div class="today-kicker" style="margin-top:28px;">${WO.plan.length ? 'Plan completo' : ''}</div>
+      <div class="wo-sum-big">¿Seguís o terminás?</div>
+      <div class="today-sub">${st.entries.length} ${st.entries.length === 1 ? 'ejercicio' : 'ejercicios'} · ${st.sets} series · ${fmtSec((Date.now() - WO.startedAt) / 1000)}</div>
+      <button class="wo-main-btn" id="wo-done-add" style="margin-top:28px;">+ Agregar otro ejercicio</button>
+      <button class="btn secondary big" id="wo-done-finish" style="width:100%; margin-top:10px;">Terminar y ver resumen</button>
+      <button class="wo-ghost" id="wo-prev" style="margin-top:8px;">‹ Volver al último ejercicio</button>
+      <button id="wo-add" style="display:none"></button>
+    </div>`;
+    bindWO(); return;
+  }
 
   const it = curItem(), ex = curEx();
   const img0 = exImg(ex, 0), img1 = exImg(ex, 1);
@@ -350,12 +397,12 @@ function renderWorkout() {
       : `<div class="wo-noimg">No encontré la ilustración de este ejercicio<button class="btn secondary" id="wo-pick-img">Elegir ilustración</button></div>`}
     </div>`;
   const chips = ex ? ex.m.map(m => `<span class="chip acc">${escapeHtml(muscleEs(m))}</span>`).join('') + (ex.eq ? `<span class="chip">${escapeHtml(EXDB.equipment[ex.eq] || ex.eq)}</span>` : '') : '';
-  const restChip = `<button class="chip gold" id="wo-rest-chip">Descanso ${fmtSec(restFor(it.name, ex))}</button>`;
+  const restChip = `<button class="chip gold" id="wo-rest-chip">Descanso ${fmtSec(restFor(it.name, ex))}</button><span class="chip">≈${estimateExKcal(it.name, it.sets)} kcal</span>`;
   const head = `<div class="wo-count">Ejercicio ${WO.idx + 1} de ${total} · ${it.sets}×${escapeHtml(String(it.reps))}</div>
     ${media}
-    <div class="wo-name">${escapeHtml(it.name)}</div>
-    <div class="wo-chips">${chips}${restChip}</div>
-    <div class="wo-sets">${Array.from({ length: it.sets }, (_, i) => `<div class="wo-set ${i < setsDone(WO.idx) ? 'done' : (i === setsDone(WO.idx) && WO.view === 'set' ? 'cur' : '')}">${i + 1}</div>`).join('')}</div>`;
+    <div class="wo-head"><div style="flex:1; min-width:0;"><div class="wo-name">${escapeHtml(it.name)}</div>
+    <div class="wo-chips">${chips}${restChip}</div></div>${miniBodySvg(ex, 96)}</div>
+    <div class="wo-sets">${woSetChips(it)}</div>`;
 
   if (WO.view === 'rest' && WO.rest) {
     const next = WO.plan[WO.rest.nextIdx];
@@ -371,9 +418,10 @@ function renderWorkout() {
         <div class="wo-rest-next">${nextTxt}</div>
         <div class="wo-rest-btns"><button id="wo-minus">−15s</button><button class="skip" id="wo-skip">Listo, seguir</button><button id="wo-plus">+15s</button></div>
         <div class="wo-rest-note">Los ajustes de ±15s quedan guardados como descanso de “${escapeHtml(it.name)}”.</div>
+        ${typeof restAlertPromptHtml === 'function' ? restAlertPromptHtml() : ''}
       </div>
       ${WO.rest.nextIdx !== WO.idx && next ? `<div class="today-card" style="margin-top:14px; display:flex; gap:12px; align-items:center;">${thumbHtml(next.name)}<div><div class="today-kicker">Preparate</div><div style="font-weight:800;">${escapeHtml(next.name)}</div><div class="today-sub">${next.sets}×${escapeHtml(String(next.reps))}</div></div></div>` : ''}`;
-    bindWO(); tickWorkout(); return;
+    bindWO(); if (typeof bindRestAlertPrompt === 'function') bindRestAlertPrompt(); tickWorkout(); return;
   }
 
   const inp = woInputs();
@@ -393,14 +441,26 @@ function renderWorkout() {
     </div>`;
   bindWO();
 }
+// Series del ejercicio: las hechas muestran reps×kg y se pueden tocar para corregir
+function woSetChips(it) {
+  const en = WO.entryIds[WO.idx] && (state.gym.logs[WO.date] || []).find(e => e.id === WO.entryIds[WO.idx]);
+  const done = en ? en.sets : [];
+  const n = Math.max(it.sets, done.length);
+  return Array.from({ length: n }, (_, i) => {
+    if (i < done.length) return `<button class="wo-set done" data-edit-set="${i}">${done[i].reps}×${done[i].weight}</button>`;
+    return `<div class="wo-set ${i === done.length && WO.view === 'set' ? 'cur' : ''}">${i + 1}</div>`;
+  }).join('') + (done.length ? '<span class="wo-set-hint">tocá una serie para corregirla</span>' : '');
+}
 function bindWO() {
   const $ = id => document.getElementById(id);
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   on('wo-close', () => {
     if (WO.view === 'summary') { WO = null; saveWO(); closeWorkoutUI(); renderAll(); return; }
-    // salir sin perder nada: lo hecho ya está guardado; la sesión queda para retomar
-    closeWorkoutUI(); renderAll();
+    openExitSheet();
   });
+  on('wo-done-add', () => document.getElementById('wo-add').click());
+  on('wo-done-finish', () => endWorkout());
+  on('wo-coach', () => { if (typeof openCoach === 'function') openCoach(); });
   on('wo-how', () => openHowTo(curItem().name));
   on('wo-rest-chip', () => openHowTo(curItem().name, true));
   on('wo-pick-img', () => openExercisePicker(ex => { setExMeta(curItem().name, { dbId: ex ? ex.id : '' }); curItem().dbId = ex ? ex.id : null; saveWO(); renderWorkout(); }, curItem().name));
@@ -409,18 +469,23 @@ function bindWO() {
     const name = exName(ex);
     setExMeta(name, { dbId: ex.id });
     // si el ejercicio actual no arrancó, el nuevo va primero; si no, queda como el siguiente
-    const insertAt = WO.view === 'empty' ? 0 : (setsDone(WO.idx) === 0 ? WO.idx : WO.idx + 1);
+    const insertAt = WO.view === 'empty' ? 0 : WO.view === 'done' ? WO.plan.length : (setsDone(WO.idx) === 0 ? WO.idx : WO.idx + 1);
+    const fromDone = WO.view === 'done';
     const shift = (obj) => { const o = {}; Object.keys(obj).forEach(k => { const n = Number(k); o[n >= insertAt ? n + 1 : n] = obj[k]; }); return o; };
     WO.done = shift(WO.done); WO.entryIds = shift(WO.entryIds);
     WO.plan.splice(insertAt, 0, { name, sets: 3, reps: '8-12', note: '', dbId: ex.id });
-    if (WO.view === 'empty' || insertAt === WO.idx) { WO.idx = insertAt; WO.view = 'set'; WO.rest = null; }
+    if (WO.view === 'empty' || fromDone || insertAt === WO.idx) { WO.idx = insertAt; WO.view = 'set'; WO.rest = null; }
     WO.input = {};
     saveWO(); renderWorkout();
   }));
-  on('wo-prev', () => { if (WO.idx > 0) { WO.idx--; WO.view = 'set'; WO.rest = null; saveWO(); renderWorkout(); } });
+  on('wo-prev', () => {
+    if (WO.view === 'done') { WO.view = 'set'; saveWO(); renderWorkout(); return; }
+    if (WO.idx > 0) { WO.idx--; WO.view = 'set'; WO.rest = null; restAlertCancel(); saveWO(); renderWorkout(); }
+  });
   on('wo-next', () => {
-    if (WO.idx >= WO.plan.length - 1) { WO.view = 'summary'; WO.endedAt = Date.now(); WO.rest = null; finishWorkoutData(); }
+    if (WO.idx >= WO.plan.length - 1) { WO.view = 'done'; WO.rest = null; }
     else { WO.idx++; WO.view = 'set'; WO.rest = null; }
+    restAlertCancel();
     saveWO(); renderWorkout();
   });
   on('wo-skip', endRest);
@@ -446,8 +511,64 @@ function bindWO() {
   const w = $('wo-w'), r = $('wo-r');
   if (w) w.oninput = () => { woInputs().weight = Number(String(w.value).replace(',', '.')) || 0; saveWO(); };
   if (r) r.oninput = () => { woInputs().reps = Number(r.value) || 0; saveWO(); };
+  document.querySelectorAll('#wo [data-edit-set]').forEach(b => {
+    b.onclick = () => {
+      if (typeof openEntryEditor !== 'function') return;
+      openEntryEditor(WO.date, WO.entryIds[WO.idx], (entry) => {
+        WO.done[WO.idx] = entry ? entry.sets.length : 0;
+        if (!entry) delete WO.entryIds[WO.idx];
+        WO.input = {}; saveWO(); renderWorkout();
+      });
+    };
+  });
   on('wo-share', () => { const p = WO.prs[0]; if (p) shareRecordCard(p.name, p.weight, p.reps, WO.date); });
   on('wo-finish', () => { WO = null; saveWO(); closeWorkoutUI(); renderAll(); });
+}
+function endWorkout() {
+  closeSheet();
+  WO.view = 'summary'; WO.endedAt = Date.now(); WO.rest = null;
+  restAlertCancel();
+  finishWorkoutData(); saveWO();
+  if (!document.getElementById('wo')) openWorkoutUI(); else renderWorkout();
+  if (typeof checkAchievements === 'function') setTimeout(() => checkAchievements({ session: true }), 900);
+}
+function minimizeWorkout() { closeSheet(); closeWorkoutUI(); renderAll(); renderMiniBar(); }
+function openExitSheet() {
+  const st = workoutStats();
+  const ov = openSheet(`<h4>¿Qué hacemos?</h4>
+    <div class="today-sub" style="margin-bottom:14px;">Lo que ya hiciste (${st.sets} ${st.sets === 1 ? 'serie' : 'series'}) está guardado.</div>
+    <button class="btn big" id="ex-min" style="width:100%; margin-bottom:8px;">Minimizar — sigo entrenando</button>
+    <button class="btn secondary big" id="ex-end" style="width:100%; margin-bottom:8px;">Terminar entrenamiento</button>
+    <button class="wo-ghost" id="ex-cancel" style="width:100%;">Volver</button>`);
+  ov.querySelector('#ex-min').onclick = minimizeWorkout;
+  ov.querySelector('#ex-end').onclick = endWorkout;
+  ov.querySelector('#ex-cancel').onclick = closeSheet;
+}
+// Mini barra arriba mientras hay un entrenamiento en curso y la pantalla grande está cerrada
+let miniTicker = null;
+function renderMiniBar() {
+  let bar = document.getElementById('wo-mini');
+  const active = WO && WO.view !== 'summary' && !document.getElementById('wo');
+  if (!active) { if (bar) bar.remove(); clearInterval(miniTicker); miniTicker = null; return; }
+  if (!bar) {
+    bar = document.createElement('button');
+    bar.id = 'wo-mini'; bar.className = 'wo-mini';
+    bar.onclick = () => { bar.remove(); openWorkoutUI(); };
+    document.body.appendChild(bar);
+  }
+  const tick = () => {
+    if (!WO || document.getElementById('wo')) { renderMiniBar(); return; }
+    const resting = WO.view === 'rest' && WO.rest;
+    const left = resting ? (WO.rest.endsAt - Date.now()) / 1000 : 0;
+    const it = WO.plan[WO.idx];
+    bar.classList.toggle('resting', !!resting);
+    bar.classList.toggle('over', !!resting && left <= 0);
+    bar.innerHTML = resting
+      ? `<span class="mini-dot"></span><b>${left >= 0 ? fmtSec(Math.ceil(left)) : '+' + fmtSec(-left)}</b> descanso<span class="mini-go">Volver ›</span>`
+      : `<span class="mini-dot"></span><b>${fmtSec((Date.now() - WO.startedAt) / 1000)}</b> ${it ? escapeHtml(it.name) : 'Entrenando'}<span class="mini-go">Volver ›</span>`;
+  };
+  tick();
+  if (!miniTicker) miniTicker = setInterval(tick, 500);
 }
 function renderSummary(el, top) {
   const st = workoutStats();
@@ -651,6 +772,7 @@ function startRoutineDay(i) {
   const day = r.days[i];
   startWorkout(day.exercises.map(e => planItem(e.name, e.sets, e.reps, e.note)), day.day + ' · ' + day.focus);
 }
+function dayKcal(day) { return day.exercises.reduce((a, e) => a + estimateExKcal(e.name, e.sets), 0); }
 function estMinutes(exercises) {
   return Math.round(exercises.reduce((s, e) => s + (Number(e.sets) || 3) * (0.75 + restFor(e.name) / 60), 0) + 5);
 }
@@ -714,7 +836,7 @@ function renderHomeHero() {
       const day = r.days[i];
       now = `<div class="today-kicker">${trainedToday ? 'Ya entrenaste hoy · próximo' : 'Te toca hoy'}</div>
         <div class="today-title">${escapeHtml(day.focus)}</div>
-        <div class="today-sub">${escapeHtml(day.day)} · ${day.exercises.length} ejercicios · ~${estMinutes(day.exercises)} min</div>
+        <div class="today-sub">${escapeHtml(day.day)} · ${day.exercises.length} ejercicios · ~${estMinutes(day.exercises)} min · ≈${dayKcal(day)} kcal</div>
         <div class="today-thumbs">${day.exercises.map(e => thumbHtml(e.name)).join('')}</div>
         <div class="today-actions"><button class="btn big" id="today-start">Empezar</button><button class="btn secondary big" id="today-free">Libre</button></div>`;
     } else {
@@ -739,7 +861,7 @@ function renderHomeHero() {
     <div class="hl-cap">Últimos 30 días</div>`;
   const on = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
   on('today-resume', openWorkoutUI);
-  on('today-discard', () => { WO.view = 'summary'; WO.endedAt = Date.now(); finishWorkoutData(); saveWO(); openWorkoutUI(); });
+  on('today-discard', endWorkout);
   on('today-start', () => startRoutineDay(routineNextIndex()));
   on('today-free', () => startWorkout([], 'Entrenamiento libre'));
   box.querySelectorAll('.wk-day').forEach(b => { b.onclick = () => { selectedDate = b.dataset.day; renderAll(); }; });
@@ -750,7 +872,10 @@ function renderRoutine() {
   const container = document.getElementById('routine-content');
   const r = state.gym.currentRoutine;
   if (!r) {
-    container.innerHTML = '<div class="empty">Todavía no generaste una rutina. Configurala arriba y tocá el botón para armar la de esta semana.</div>';
+    container.innerHTML = `<div class="today-card"><div class="today-kicker">Rutina</div><div class="today-title">Todavía no tenés rutina</div>
+      <div class="today-sub">Generala con IA más abajo, armala vos desde cero, o pedísela al coach.</div>
+      <div class="today-actions" style="margin-top:14px;"><button class="btn big" id="rt-scratch">Armar desde cero</button></div></div>`;
+    document.getElementById('rt-scratch').onclick = () => { state.gym.currentRoutine = { splitName: 'Mi rutina', coachNote: '', weekStart: todayStr(), days: [] }; persistGym(); openDayEditor(0, true); };
     return;
   }
   const next = routineNextIndex();
@@ -761,17 +886,23 @@ function renderRoutine() {
       <div class="rcard ${i === next ? 'next' : ''}">
         <div class="rcard-head"><span class="rcard-day">${escapeHtml(d.day)}</span>${i === next ? '<span class="rcard-badge">Próximo</span>' : ''}</div>
         <div class="rcard-focus">${escapeHtml(d.focus)}</div>
-        <div class="rcard-meta">${d.exercises.length} ejercicios · ~${estMinutes(d.exercises)} min</div>
+        <div class="rcard-meta">${d.exercises.length} ejercicios · ~${estMinutes(d.exercises)} min · ≈${dayKcal(d)} kcal</div>
         ${d.exercises.map(ex => {
           const sug = suggestNextWeight(ex.name, ex.reps);
           return `<div class="rcard-ex" data-how="${escapeHtml(ex.name)}">${thumbHtml(ex.name)}
             <div style="flex:1; min-width:0;"><div class="rcard-ex-name">${escapeHtml(ex.name)}</div>
-            <div class="rcard-ex-sub">${ex.sets}×${escapeHtml(String(ex.reps))} · descanso ${fmtSec(restFor(ex.name))}</div>
+            <div class="rcard-ex-sub">${ex.sets}×${escapeHtml(String(ex.reps))} · descanso ${fmtSec(restFor(ex.name))} · ≈${estimateExKcal(ex.name, ex.sets)} kcal</div>
+            ${musclesText(ex.name) ? `<div class="rcard-ex-mus">${escapeHtml(musclesText(ex.name))}</div>` : ''}
             ${sug ? `<div class="rcard-ex-sug">Sugerido: ${sug.weight} kg</div>` : ''}</div></div>`;
         }).join('')}
-        <button class="btn" data-start-day="${i}" style="width:100%; margin-top:12px;">Empezar ${escapeHtml(d.day)}</button>
-      </div>`).join('')}</div>
-    <div class="rdots" id="rdots">${r.days.map((_, i) => `<span class="${i === 0 ? 'on' : ''}"></span>`).join('')}</div>`;
+        <div style="display:flex; gap:8px; margin-top:12px;"><button class="btn" data-start-day="${i}" style="flex:1;">Empezar</button>
+        <button class="btn secondary" data-edit-day="${i}">Editar</button></div>
+      </div>`).join('')}
+      <div class="rcard rcard-add" id="rt-add-day"><div class="rcard-add-in">+<br><span>Agregar día</span></div></div></div>
+    <div class="rdots" id="rdots">${r.days.map((_, i) => `<span class="${i === 0 ? 'on' : ''}"></span>`).join('')}</div>
+    <div class="today-sub" style="text-align:center; margin-top:8px;">Podés editar cada día o pedirle cambios al coach (botón verde de abajo a la derecha).</div>`;
+  container.querySelectorAll('[data-edit-day]').forEach(b => { b.onclick = () => openDayEditor(Number(b.dataset.editDay)); });
+  document.getElementById('rt-add-day').onclick = () => openDayEditor(r.days.length, true);
   container.querySelectorAll('[data-start-day]').forEach(b => { b.onclick = () => startRoutineDay(Number(b.dataset.startDay)); });
   container.querySelectorAll('[data-how]').forEach(b => { b.onclick = () => openHowTo(b.dataset.how); });
   const rc = document.getElementById('rcards');
@@ -936,7 +1067,11 @@ function renderProgressExtras() { renderMuscleMap(); renderCalendar(); renderRec
 
 /* ====================== ARRANQUE ====================== */
 restoreWO();
+// stubs por si logros.js no cargó
+if (typeof restAlertSchedule !== 'function') window.restAlertSchedule = () => {};
+if (typeof restAlertCancel !== 'function') window.restAlertCancel = () => {};
 loadExDb().then(() => {
+  if (typeof appStarted !== 'undefined' && appStarted) renderMiniBar();
   if (typeof appStarted !== 'undefined' && appStarted) {
     renderHomeHero(); renderRoutine(); renderProgressExtras(); renderGymLog();
     if (WO && document.getElementById('wo')) renderWorkout();

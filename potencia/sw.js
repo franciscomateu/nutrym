@@ -1,10 +1,12 @@
-const CACHE_NAME = 'potencia-shell-v3';
+const CACHE_NAME = 'potencia-shell-v4';
 const SHELL_FILES = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/entreno.css?v=2',
-  '/entreno.js?v=2',
+  '/entreno.css?v=3',
+  '/entreno.js?v=3',
+  '/coach.js?v=1',
+  '/logros.js?v=1',
   '/ejercicios.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -79,11 +81,14 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) {}
-  const title = data.title || 'Nutrym';
+  const title = data.title || 'PotencIA';
   const options = {
     body: data.body || '',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
+    tag: data.tag || 'potencia',
+    renotify: true,
+    vibrate: [200, 100, 200, 100, 400],
     data: { url: data.url || '/' }
   };
   event.waitUntil(self.registration.showNotification(title, options));
@@ -92,5 +97,8 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const url = (event.notification.data && event.notification.data.url) || '/';
-  event.waitUntil(clients.openWindow(url));
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    return clients.openWindow(url);
+  }));
 });
