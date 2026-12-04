@@ -180,6 +180,16 @@ exports.handler = async (event) => {
         + '\n\nRespondé breve (2-5 oraciones, sin relleno). Respondé en JSON puro (sin texto adicional, sin backticks, sin markdown): {"answer": "tu respuesta", "changes": [], "changeSummary": []}. Respondé SOLO el JSON.' }
     ];
     maxTokens = 1800;
+  } else if (payload.action === 'cargar') {
+    // PotencIA: pasar a datos un entrenamiento escrito a mano ("sentadilla 4x8 con 100, banca 3x10 60...")
+    const names = Array.isArray(payload.exerciseNames) ? payload.exerciseNames.slice(0, 250).join('; ') : '';
+    const prompt = 'Convertí este entrenamiento de gimnasio escrito por un usuario argentino en datos estructurados. Hoy es ' + todayStr() + '. Texto: "' + String(payload.text || '').slice(0, 2000) + '". '
+      + 'Reglas: "4x8 con 100" = 4 series de 8 reps con 100 kg. Si da pesos distintos por serie ("8x60, 8x65, 6x70"), una entrada por serie. Si no dice peso, weight 0 (peso corporal). '
+      + 'Si son segundos ("plancha 3x45s"), poné reps = segundos. Si menciona "ayer", "el lunes", etc., devolvé la fecha en "date" (YYYY-MM-DD), si no, null. '
+      + (names ? 'Para "name" usá, si corresponde, EXACTAMENTE uno de estos nombres: ' + names + '. Si no está, usá el nombre en español como lo escribió. ' : '')
+      + 'Respondé en JSON puro (sin texto adicional, sin backticks, sin markdown): {"date": null, "exercises": [{"name": "...", "sets": [{"reps": 8, "weight": 100}]}]}. Respondé SOLO el JSON.';
+    messages = [{ role: 'user', content: prompt }];
+    maxTokens = 1500;
   } else if (payload.action === 'nutria') {
     const preamble = 'Sos un coach personal de nutrición y entrenamiento, cercano y directo, que le habla de vos a un usuario argentino. '
       + 'Datos reales de su progreso (alimentación, gimnasio y deporte): ' + (payload.context || 'sin datos') + '. '
