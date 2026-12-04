@@ -327,35 +327,9 @@
           <h3 id="gym-log-title">Entrenamiento</h3>
           <div id="gym-log-list"></div>
           <div id="gym-day-total"></div>
-          <details id="manual-log" style="margin-top:14px;">
-          <summary class="linkbtn" style="cursor:pointer; list-style:none;">+ Cargar un ejercicio a mano</summary>
-          <form id="gym-form" style="margin-top:14px;">
-            <div class="form-row" style="margin-top:0;">
-              <div class="field grow">
-                <label>Ejercicio</label>
-                <div style="display:flex; gap:8px;">
-                  <input type="text" id="gym-exercise-name" list="exercise-list" placeholder="Ej: sentadilla" style="flex:1; min-width:0;">
-                  <button type="button" class="btn secondary" id="gym-pick-ex" style="padding:9px 12px;">Buscar</button>
-                </div>
-                <datalist id="exercise-list"></datalist>
-              </div>
-              <div class="field">
-                <label>Grupo (si es nuevo)</label>
-                <select id="gym-group">
-                  <option>Piernas</option><option>Pecho</option><option>Espalda</option>
-                  <option>Hombros</option><option>Brazos</option><option>Core</option><option>Otro</option>
-                </select>
-              </div>
-            </div>
-            <div id="sets-container" style="margin-top:10px;"></div>
-            <button type="button" class="linkbtn" id="add-set">+ agregar serie</button>
-            <div class="field grow" style="margin-top:10px;">
-              <label>Nota (opcional)</label>
-              <input type="text" id="gym-note" placeholder="Ej: sentí molestia en el hombro derecho">
-            </div>
-            <button type="submit" class="btn" style="margin-top:12px;">Guardar ejercicio</button>
-          </form>
-          </details>
+          <button class="btn secondary big" id="bulk-log-btn" style="width:100%; margin-top:14px;">+ Cargar entrenamiento</button>
+          <div class="hint" style="text-align:center;">Para cuando entrenaste sin la app (o te olvidaste de usarla).</div>
+          <datalist id="exercise-list"></datalist>
         </div>
       </div>
 
@@ -1656,44 +1630,9 @@ function wireEvents() {
     renderDeporteLog(); renderDeporteDatalist();
   };
 
-  addSetRow();
-  document.getElementById('add-set').onclick = addSetRow;
-  document.getElementById('gym-pick-ex').onclick = () => openExercisePicker(ex => {
-    if (!ex) return;
-    const name = exName(ex);
-    setExMeta(name, { dbId: ex.id });
-    document.getElementById('gym-exercise-name').value = name;
-    document.getElementById('gym-group').value = groupForMuscles(ex.m);
-  }, document.getElementById('gym-exercise-name').value);
+  document.getElementById('bulk-log-btn').onclick = () => openBulkLogger();
   document.getElementById('add-deporte-stat').onclick = addDeporteStatRow;
   document.getElementById('deporte-history-select').addEventListener('change', renderDeporteHistory);
-  document.getElementById('gym-form').onsubmit = (e) => {
-    e.preventDefault();
-    const name = document.getElementById('gym-exercise-name').value.trim();
-    if (!name) return;
-    const rows = document.querySelectorAll('#sets-container .setrow');
-    const sets = [];
-    rows.forEach(row => {
-      const reps = row.querySelector('.set-reps').value;
-      const weight = row.querySelector('.set-weight').value;
-      if (reps !== '' && weight !== '') sets.push({ reps: Math.round(Number(reps)) || 0, weight: Number(weight) || 0 });
-    });
-    if (!sets.length) return;
-    const group = document.getElementById('gym-group').value;
-    const existing = state.gym.exercises.find(ex => ex.name.toLowerCase() === name.toLowerCase());
-    if (!existing) state.gym.exercises.push({ id: uid(), name, group });
-    if (!state.gym.logs[selectedDate]) state.gym.logs[selectedDate] = [];
-    state.gym.logs[selectedDate].push({
-      id: uid(), exerciseName: name, group: existing ? existing.group : group, sets,
-      note: document.getElementById('gym-note').value.trim(), time: new Date().toISOString()
-    });
-    persistGym();
-    e.target.reset();
-    document.getElementById('sets-container').innerHTML = '';
-    addSetRow();
-    renderGymLog(); renderExerciseDatalist();
-  };
-
   document.getElementById('generate-routine-btn').onclick = generateRoutine;
   document.getElementById('routine-days-count').addEventListener('input', renderRoutineDayPickers);
   renderRoutineDayPickers();
@@ -1709,21 +1648,6 @@ function addDeporteStatRow() {
     <button type="button" class="del remove-deporte-stat">✕</button>`;
   row.querySelector('.remove-deporte-stat').onclick = () => row.remove();
   container.appendChild(row);
-}
-function addSetRow() {
-  const container = document.getElementById('sets-container');
-  const idx = container.children.length + 1;
-  const row = document.createElement('div');
-  row.className = 'setrow';
-  row.innerHTML = `<span>Serie ${idx}</span>
-    <input type="number" min="0" placeholder="reps" class="set-reps">
-    <input type="number" min="0" placeholder="kg" class="set-weight">
-    <button type="button" class="del remove-set">✕</button>`;
-  row.querySelector('.remove-set').onclick = () => { row.remove(); renumberSets(); };
-  container.appendChild(row);
-}
-function renumberSets() {
-  document.querySelectorAll('#sets-container .setrow span').forEach((span, i) => span.textContent = 'Serie ' + (i + 1));
 }
 
 /* ====================== INIT ====================== */
@@ -2564,8 +2488,8 @@ async function startApp() {
 }
 init();
 </script>
-<script src="/entreno.js?v=3"></script>
-<script src="/coach.js?v=1"></script>
+<script src="/entreno.js?v=4"></script>
+<script src="/coach.js?v=2"></script>
 <script src="/logros.js?v=1"></script>
 </body>
 </html>

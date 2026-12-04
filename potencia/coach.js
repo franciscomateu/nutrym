@@ -257,3 +257,118 @@ function renderCoachFab() {
   b.onclick = () => openCoach();
   document.body.appendChild(b);
 }
+
+/* ====================== CARGAR UN ENTRENAMIENTO HECHO SIN LA APP ====================== */
+function bulkItemFromPlan(name, sets, reps) {
+  const nums = String(reps || '').match(/\d+/g);
+  const r = nums ? Number(nums[0]) : 10;
+  const sug = suggestNextWeight(name, reps);
+  const last = getLastEntryFor(name);
+  const w = sug ? sug.weight : (last && last.entry.sets.length ? Math.max(...last.entry.sets.map(s => s.weight)) : 0);
+  return { name, sets: Array.from({ length: Number(sets) || 3 }, () => ({ reps: r, weight: w })) };
+}
+function openBulkLogger(draftIn) {
+  const draft = draftIn || { date: selectedDate, items: [], text: '', mode: null };
+  const r = state.gym.currentRoutine;
+  const ov = openSheet('<div id="bl"></div>');
+  ov.querySelector('.sheet').classList.add('sheet-tall');
+  ov.querySelector('.sheet').style.display = 'block';
+  const sync = () => {
+    const d = ov.querySelector('#bl-date'); if (d && d.value) draft.date = d.value;
+    const t = ov.querySelector('#bl-text'); if (t) draft.text = t.value;
+  };
+  const draw = () => {
+    const days = r && r.days ? r.days : [];
+    ov.querySelector('#bl').innerHTML = `
+      <h4>Cargar entrenamiento</h4>
+      <div class="today-sub" style="margin-bottom:10px;">Lo que hiciste sin la app. Revisá y corregí antes de guardar.</div>
+      <div class="ed-lbl">Fecha</div>
+      <input type="date" class="ed-input" id="bl-date" value="${draft.date}" max="${todayStr()}" style="margin-bottom:14px;">
+      ${!draft.items.length ? `
+        ${days.length ? `<div class="ed-lbl">Usar un día de tu rutina</div>
+          <div class="picker-chips" style="flex-wrap:wrap;">${days.map((d, i) => `<button class="chip" data-day="${i}">${escapeHtml(d.day)} · ${escapeHtml(d.focus)}</button>`).join('')}</div>` : ''}
+        <div class="ed-lbl" style="margin-top:6px;">O escribilo como te salga</div>
+        <textarea class="ed-input" id="bl-text" rows="3" placeholder="Ej: sentadilla 4x8 con 100, banca 3x10 con 60, remo 3x12 con 50, plancha 3x45s" style="resize:vertical; font-weight:500;">${escapeHtml(draft.text || '')}</textarea>
+        <button class="btn" id="bl-ai" style="width:100%; margin-top:8px;">Armar con IA</button>
+        <div class="error-box" id="bl-err" style="display:none;"></div>
+        <div class="ed-lbl" style="margin-top:14px;">O de a un ejercicio</div>` : ''}
+      <div id="bl-items">${draft.items.map((it, k) => `
+        <div class="ed-ex">
+          <div class="ed-ex-top">${thumbHtml(it.name)}<div class="ed-ex-name" data-swap="${k}">${escapeHtml(it.name)}<small>${escapeHtml(musclesText(it.name) || 'Tocá para cambiar')}</small></div>
+            <button class="ed-x" data-rm="${k}" aria-label="Sacar ejercicio">✕</button></div>
+          <div class="ed-row" style="margin:8px 0 2px;"><span class="ed-lbl">Serie</span><span class="ed-lbl">Reps</span><span class="ed-lbl">Kg</span><span></span></div>
+          ${it.sets.map((st, i) => `<div class="ed-row"><span style="font-weight:800;">${i + 1}</span>
+            <input inputmode="numeric" data-it="${k}" data-i="${i}" data-k="reps" value="${st.reps}">
+            <input inputmode="decimal" data-it="${k}" data-i="${i}" data-k="weight" value="${st.weight}">
+            <button class="ed-x" data-delset="${k}:${i}" aria-label="Borrar serie">✕</button></div>`).join('')}
+          <button class="wo-ghost" data-addset="${k}">+ serie</button>
+        </div>`).join('')}</div>
+      <button class="btn secondary" id="bl-add" style="width:100%; margin-top:4px;">+ Agregar ejercicio</button>
+      ${draft.items.length ? `<div class="sheet-actions"><button class="btn secondary" id="bl-reset">Empezar de nuevo</button>
+        <button class="btn" id="bl-save" style="flex:1;">Guardar ${draft.items.length} ${draft.items.length === 1 ? 'ejercicio' : 'ejercicios'}</button></div>` : ''}`;
+    const q = (sel) => ov.querySelectorAll(sel);
+    q('[data-day]').forEach(b => { b.onclick = () => { sync(); const d = days[Number(b.dataset.day)]; draft.items = d.exercises.map(e => bulkItemFromPlan(e.name, e.sets, e.reps)); draw(); }; });
+    q('input[data-it]').forEach(inp => { inp.oninput = () => { draft.items[Number(inp.dataset.it)].sets[Number(inp.dataset.i)][inp.dataset.k] = Number(String(inp.value).replace(',', '.')) || 0; }; });
+    q('[data-delset]').forEach(b => { b.onclick = () => { sync(); const [k, i] = b.dataset.delset.split(':').map(Number); draft.items[k].sets.splice(i, 1); if (!draft.items[k].sets.length) draft.items.splice(k, 1); draw(); }; });
+    q('[data-addset]').forEach(b => { b.onclick = () => { sync(); const it = draft.items[Number(b.dataset.addset)]; it.sets.push({ ...(it.sets[it.sets.length - 1] || { reps: 10, weight: 0 }) }); draw(); }; });
+    q('[data-rm]').forEach(b => { b.onclick = () => { sync(); draft.items.splice(Number(b.dataset.rm), 1); draw(); }; });
+    q('[data-swap]').forEach(b => {
+      b.onclick = () => {
+        sync(); const k = Number(b.dataset.swap);
+        openExercisePicker(ex => { if (ex) { draft.items[k].name = exName(ex); setExMeta(exName(ex), { dbId: ex.id }); } openBulkLogger(draft); }, draft.items[k].name);
+      };
+    });
+    ov.querySelector('#bl-add').onclick = () => {
+      sync();
+      openExercisePicker(ex => { if (ex) { setExMeta(exName(ex), { dbId: ex.id }); draft.items.push(bulkItemFromPlan(exName(ex), 3, '10')); } openBulkLogger(draft); });
+    };
+    const reset = ov.querySelector('#bl-reset'); if (reset) reset.onclick = () => { sync(); draft.items = []; draw(); };
+    const aiBtn = ov.querySelector('#bl-ai');
+    if (aiBtn) aiBtn.onclick = async () => {
+      sync();
+      const err = ov.querySelector('#bl-err');
+      if (!draft.text.trim()) { err.style.display = 'block'; err.textContent = 'Escribí lo que hiciste primero.'; return; }
+      aiBtn.disabled = true; aiBtn.textContent = 'Armando…';
+      try {
+        const names = EXDB ? EXDB.exercises.filter(e => e.es).map(e => e.es) : [];
+        const res = await callAiFunction({ action: 'cargar', text: draft.text, exerciseNames: names });
+        const items = (res && Array.isArray(res.exercises) ? res.exercises : []).map(e => ({
+          name: String(e.name || 'Ejercicio'),
+          sets: (Array.isArray(e.sets) ? e.sets : []).map(st => ({ reps: Math.max(1, Math.round(Number(st.reps) || 0)), weight: Number(st.weight) || 0 })).filter(st => st.reps > 0)
+        })).filter(it => it.sets.length);
+        if (!items.length) throw new Error('No entendí el texto. Probá con algo como "sentadilla 4x8 con 100".');
+        draft.items = items;
+        if (res.date && /^\d{4}-\d{2}-\d{2}$/.test(res.date) && res.date <= todayStr()) draft.date = res.date;
+        draw();
+      } catch (e) {
+        aiBtn.disabled = false; aiBtn.textContent = 'Armar con IA';
+        err.style.display = 'block'; err.textContent = e.message;
+      }
+    };
+    const save = ov.querySelector('#bl-save');
+    if (save) save.onclick = () => {
+      sync();
+      const date = draft.date || selectedDate;
+      if (!state.gym.logs[date]) state.gym.logs[date] = [];
+      const time = new Date(date + 'T12:00:00').toISOString(); // hora neutra: no cuenta para "madrugador" ni "noche"
+      draft.items.forEach(it => {
+        const sets = it.sets.filter(st => st.reps > 0);
+        if (!sets.length) return;
+        const ex = matchExercise(it.name);
+        const known = state.gym.exercises.find(e => e.name.toLowerCase() === it.name.toLowerCase());
+        const group = known ? known.group : groupForMuscles(ex && ex.m);
+        if (!known) state.gym.exercises.push({ id: uid(), name: it.name, group });
+        const entry = { id: uid(), exerciseName: it.name, group, sets, note: '', time, manual: true };
+        state.gym.logs[date].push(entry);
+        estimateGymEntryCalories(date, entry.id);
+      });
+      persistGym();
+      closeSheet();
+      selectedDate = date;
+      renderAll();
+      toast('Entrenamiento cargado');
+      if (typeof checkAchievements === 'function') setTimeout(() => checkAchievements({ session: true }), 600);
+    };
+  };
+  draw();
+}

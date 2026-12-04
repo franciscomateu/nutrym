@@ -838,11 +838,13 @@ function renderHomeHero() {
         <div class="today-title">${escapeHtml(day.focus)}</div>
         <div class="today-sub">${escapeHtml(day.day)} · ${day.exercises.length} ejercicios · ~${estMinutes(day.exercises)} min · ≈${dayKcal(day)} kcal</div>
         <div class="today-thumbs">${day.exercises.map(e => thumbHtml(e.name)).join('')}</div>
-        <div class="today-actions"><button class="btn big" id="today-start">Empezar</button><button class="btn secondary big" id="today-free">Libre</button></div>`;
+        <div class="today-actions"><button class="btn big" id="today-start">Empezar</button><button class="btn secondary big" id="today-free">Libre</button></div>
+        <button class="wo-ghost" id="today-log" style="margin-top:6px;">¿Entrenaste sin la app? Cargalo acá ›</button>`;
     } else {
       now = `<div class="today-kicker">Hoy</div><div class="today-title">Entrenamiento libre</div>
         <div class="today-sub">Elegí los ejercicios sobre la marcha, o generá tu rutina en "Rutina".</div>
-        <div class="today-actions" style="margin-top:14px;"><button class="btn big" id="today-free">Empezar libre</button></div>`;
+        <div class="today-actions" style="margin-top:14px;"><button class="btn big" id="today-free">Empezar libre</button></div>
+        <button class="wo-ghost" id="today-log" style="margin-top:6px;">¿Entrenaste sin la app? Cargalo acá ›</button>`;
     }
   }
   const h = highlights30();
@@ -864,6 +866,7 @@ function renderHomeHero() {
   on('today-discard', endWorkout);
   on('today-start', () => startRoutineDay(routineNextIndex()));
   on('today-free', () => startWorkout([], 'Entrenamiento libre'));
+  on('today-log', () => openBulkLogger());
   box.querySelectorAll('.wk-day').forEach(b => { b.onclick = () => { selectedDate = b.dataset.day; renderAll(); }; });
 }
 function renderTodayCard() { renderHomeHero(); }
